@@ -61,7 +61,7 @@ export function stage(file: string, proposed: string | null) {
 function autoAccepts(file: string) {
   // Never write without review while anyone with the URL can connect.
   if (state.auth === 'none') return false;
-  if (inside(path.dirname(DATA_DIR), file)) return false;
+  if (inside(DATA_DIR, file)) return false;
   const root = state.roots
     .filter((r) => inside(r.path, file))
     .sort((a, b) => b.path.length - a.path.length)[0];

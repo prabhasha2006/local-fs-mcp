@@ -29,19 +29,22 @@ export function App() {
 
   return (
     <>
-      <header className="border-b border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-800">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 p-4">
-          <div>
-            <h1 className="text-lg font-semibold">Local files</h1>
-            <p className="muted">{waiting ? `${waiting} waiting for review` : 'Nothing waiting'}</p>
+      <header className="border-b border-white/[0.08] bg-[#0b0b0b] px-16 py-3">
+        <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <div className="flex size-9 items-center justify-center"><img src="/data-sharing.png" alt="Local files" className="size-8 object-contain" /></div>
+            <div>
+              <h1 className="text-[15px] font-semibold tracking-[-0.03em] text-white">Local files</h1>
+              <p className="mt-0.5 text-xs text-[#777]">{waiting ? `${waiting} changes need your review` : 'Everything is up to date'}</p>
+            </div>
           </div>
           <AuthControl mode={state.auth ?? 'bearer'} run={run} onError={fail} />
         </div>
       </header>
-      <main className="mx-auto grid max-w-6xl items-start gap-6 p-4 md:grid-cols-[20rem_minmax(0,1fr)]">
-        {error && <p role="alert" className="rounded-lg bg-red-500/10 p-3 text-sm text-red-600 md:col-span-2">{error}</p>}
-        <Folders roots={state.roots} run={run} onError={fail} />
-        <Changes changes={state.changes} run={run} />
+      <main className="mx-auto grid max-w-[1440px] items-start gap-10 px-6 py-8 lg:grid-cols-[280px_minmax(0,1fr)] lg:gap-12">
+        {error && <p role="alert" className="rounded-lg border border-red-400/20 bg-red-400/[0.07] p-3 text-sm text-red-200 lg:col-span-2">{error}</p>}
+        <Folders roots={state.roots} run={run} onError={fail} auth={state.auth ?? 'bearer'} />
+        <Changes changes={state.changes} roots={state.roots} run={run} />
       </main>
     </>
   );

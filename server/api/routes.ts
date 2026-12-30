@@ -28,7 +28,13 @@ api.put('/roots', (req, res) => {
   if (!path.isAbsolute(body.path)) throw new Error('Use an absolute path');
   const full = realpathSync(body.path);
   if (!statSync(full).isDirectory()) throw new Error('Not a folder');
-  state.roots = [...state.roots.filter((r) => r.path !== full), { path: full, mode: body.mode, autoAccept: body.mode === 'propose' && body.autoAccept === true }];
+  const updated = { path: full, mode: body.mode, autoAccept: body.mode === 'propose' && body.autoAccept === true };
+  const existingIndex = state.roots.findIndex((r) => r.path === full);
+  if (existingIndex === -1) {
+    state.roots = [...state.roots, updated];
+  } else {
+    state.roots = state.roots.map((r, index) => index === existingIndex ? updated : r);
+  }
   save();
   res.json(state);
 });

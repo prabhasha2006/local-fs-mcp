@@ -1,17 +1,31 @@
-import { Cancel01Icon, Tick02Icon } from '@hugeicons/core-free-icons';
+import { ArrowDown01Icon, ArrowUp01Icon, Cancel01Icon, Delete02Icon, Tick02Icon } from '@hugeicons/core-free-icons';
 import { HugeiconsIcon } from '@hugeicons/react';
 import { useState } from 'react';
-import type { Change } from '../../../shared/types';
+import type { Change, Root } from '../../../shared/types';
 import type { Run } from '../App';
 import { DiffView } from '../components/DiffView';
 
 const name = (p: string) => p.split(/[/\\]/).pop();
+
+const relativePath = (filePath: string, roots: Root[]) => {
+  const file = filePath.replace(/\\/g, '/').replace(/\/$/, '');
+  const root = [...roots]
+    .map((r) => r.path.replace(/\\/g, '/').replace(/\/$/, ''))
+    .filter((p) => file.toLowerCase().startsWith(`${p.toLowerCase()}/`) || file.toLowerCase() === p.toLowerCase())
+    .sort((a, b) => b.length - a.length)[0];
+
+  return root ? file.slice(root.length) || '/' : filePath;
+};
+/* const kind2 = (c: Change) =>
+  c.proposed === null ? ['Delete', 'border border-red-400/30 bg-red-400/10 text-red-200']
+  : c.base === null ? ['Create', 'border border-emerald-400/30 bg-emerald-400/10 text-emerald-200']
+  : ['Edit', 'border border-sky-400/30 bg-sky-400/10 text-sky-200']; */
 const kind = (c: Change) =>
-  c.proposed === null ? ['Delete', 'text-red-600 bg-red-500/10']
-  : c.base === null ? ['Create', 'text-emerald-600 bg-emerald-500/10']
-  : ['Edit', 'text-indigo-600 dark:text-indigo-300 bg-indigo-500/10'];
+  c.proposed === null ? ['Delete', 'bg-red-400/30 text-red-300']
+  : c.base === null ? ['Create', 'bg-emerald-400/30 text-emerald-300']
+  : ['Edit', 'bg-sky-400/30 text-sky-300'];
 const Badge = ({ c }: { c: Change }) =>
-  <span className={`rounded px-2 py-0.5 text-xs font-medium ${kind(c)[1]}`}>{kind(c)[0]}</span>;
+  <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${kind(c)[1]}`}>{kind(c)[0]}</span>;
 
 function Pending({ c, run }: { c: Change; run: Run }) {
   const [reason, setReason] = useState('');
@@ -38,7 +52,7 @@ function Pending({ c, run }: { c: Change; run: Run }) {
   );
 }
 
-export function Changes({ changes, run }: { changes: Change[]; run: Run }) {
+export function Changes({ changes, roots, run }: { changes: Change[]; roots: Root[]; run: Run }) {
   const open = changes.filter((c) => c.status === 'pending');
   const done = changes.filter((c) => c.status !== 'pending').reverse();
 
@@ -52,48 +66,65 @@ export function Changes({ changes, run }: { changes: Change[]; run: Run }) {
 
   return (
     <section className="min-w-0 space-y-4">
-      <div className="flex items-center justify-between gap-3">
-        <h2 className="heading">Waiting for review ({open.length})</h2>
+      <div className="flex items-center justify-between gap-3 border-b border-white/[0.3] pb-4">
+        <div>
+          <p className="eyebrow mb-1">INBOX</p>
+          <h2 className="heading">Waiting for review <span className="ml-1 text-[#777]">({open.length})</span></h2>
+        </div>
         {open.length > 0 && (
           <button className="primary" onClick={acceptAll}><HugeiconsIcon icon={Tick02Icon} size={16} />Accept all</button>
         )}
       </div>
-      {!open.length && <p className="card muted p-8 text-center">All caught up. New proposals from Claude appear here.</p>}
+      {/* {!open.length && <p className="card muted p-8 text-center">All caught up. New proposals from Claude appear here.</p>} */}
       {open.map((c) => <Pending key={c.id} c={c} run={run} />)}
 
       {done.length > 0 && (
-        <div className="flex items-center justify-between gap-3 pt-4">
-          <h2 className="heading">History ({done.length})</h2>
-          <button onClick={clear}>Clear history</button>
-        </div>
-      )}
-      {done.length > 0 && (
-        <ul className="card divide-y divide-slate-200 dark:divide-slate-700">
-          {done.map((c) => <History key={c.id} c={c} />)}
-        </ul>
+        <section className="mt-10 space-y-3">
+          <div className="flex items-end justify-between gap-3 border-b border-white/[0.3] pb-3">
+            <div>
+              <p className="eyebrow mb-1">ACTIVITY</p>
+              <h2 className="heading text-base">History <span className="ml-1 text-[#999]">({done.length})</span></h2>
+            </div>
+            <button className="!min-h-8 !px-3 !text-xs" onClick={clear}><HugeiconsIcon icon={Delete02Icon} size={15} />Clear history</button>
+          </div>
+          <ul className="overflow-hidden">
+            {done.map((c) => <History key={c.id} c={c} roots={roots} />)}
+          </ul>
+        </section>
       )}
     </section>
   );
 }
 
 /** The diff is computed only while the row is open, so a long history stays fast. */
-function History({ c }: { c: Change }) {
+function History({ c, roots }: { c: Change; roots: Root[] }) {
   const [open, setOpen] = useState(false);
 
   return (
-    <li className="text-sm">
-      <button className="!flex w-full !justify-start !border-0 !bg-transparent items-center gap-3 p-2.5 text-left"
-        aria-expanded={open} onClick={() => setOpen(!open)}>
+    <li className={open ? 'bg-white/[0.035]' : 'transition-colors hover:bg-white/[0.025]'}>
+      <div className="flex min-w-0 items-center gap-3 -px-4 py-1.5">
         <Badge c={c} />
-        <span className="min-w-0 flex-1 truncate" title={c.path}>{name(c.path)}</span>
-        <span className="muted">{c.auto ? 'Auto-accepted' : c.status === 'accepted' ? 'Accepted' : 'Rejected'}</span>
-        <span className="muted">{open ? 'Hide diff' : 'View diff'}</span>
-      </button>
+        <span className="min-w-0 flex-1 truncate text-[13px] font-medium text-[#ededed]" title={c.path}>{name(c.path)} {!open && <span className="ml-2 text-[#777] text-xs">{relativePath(c.path, roots)}</span>}</span>
+        
+        <span
+          className={`flex shrink-0 items-center justify-center ${c.status === 'accepted' ? 'text-emerald-300' : 'text-red-300'}`}
+          title={c.auto ? 'Auto-accepted' : c.status === 'accepted' ? 'Accepted' : 'Rejected'}
+          aria-label={c.auto ? 'Auto-accepted' : c.status === 'accepted' ? 'Accepted' : 'Rejected'}
+        >
+          <HugeiconsIcon icon={c.status === 'accepted' ? Tick02Icon : Cancel01Icon} size={17} />
+        </span>
+        <button className="shrink-0 !min-h-8 !px-3 !text-xs" aria-expanded={open} onClick={() => setOpen(!open)}>
+          {open ? 'Hide diff' : 'Show diff'}
+        </button>
+      </div>
       {open && (
-        <>
-          <p className="muted break-all px-2.5 pb-2 text-xs">{c.path}{c.reason && ` · Reason: ${c.reason}`}</p>
+        <div className="border-t border-white/[0.08] bg-[#0d0d0d] px-4 py-3">
+          <p className="mb-3 break-all text-xs leading-relaxed text-[#aaa]">
+            <span className="text-[#777]">File</span> {c.path}
+            {c.reason && <span className="block mt-1"><span className="text-[#777]">Reason</span> {c.reason}</span>}
+          </p>
           <DiffView before={c.base ?? ''} after={c.proposed ?? ''} />
-        </>
+        </div>
       )}
     </li>
   );
