@@ -1,0 +1,105 @@
+import { readdirSync } from 'node:fs';
+import path from 'node:path';
+import type { McpServer } from '@modelcontextprotocol/server';
+import { z } from 'zod';
+import { inside, resolveSafe } from '../core/paths.js';
+import { current, stage } from '../core/staging.js';
+import { save, state } from '../core/store.js';
+
+const SKIP = new Set(['node_modules', 'dist', 'build', '.next']);
+
+function list(dir: string) {
+  const entries = new Map<string, boolean>(); // name -> is directory
+  try {
+    for (const e of readdirSync(dir, { withFileTypes: true })) {
+      if (e.isDirectory() || e.isFile()) entries.set(e.name, e.isDirectory());
+    }
+  } catch (e) {
+    if ((e as NodeJS.ErrnoException).code !== 'ENOENT') throw e;
+  }
+  for (const c of state.changes) {
+    if (c.status !== 'pending' || !inside(dir, c.path)) continue;
+    const [name, ...rest] = path.relative(dir, c.path).split(path.sep);
+    if (c.proposed !== null) entries.set(name, rest.length > 0);
+    else if (!rest.length) entries.delete(name);
+  }
+  return [...entries].filter(([name]) => {
+    try { resolveSafe(path.join(dir, name)); return true; } catch { return false; }
+  });
+}
+
+function search(dir: string, query: string) {
+  const hits: string[] = [];
+  const queue = [dir];
+  let scanned = 0;
+  while (queue.length && hits.length < 100 && scanned < 3000) {
+    const folder = queue.shift()!;
+    for (const [name, isDir] of list(folder)) {
+      const file = path.join(folder, name);
+      if (isDir) { if (!SKIP.has(name)) queue.push(file); continue; }
+      scanned++;
+      try {
+        current(resolveSafe(file))?.split('\n').forEach((line, i) => {
+          if (hits.length < 100 && line.includes(query)) hits.push(`${file}:${i + 1}: ${line.slice(0, 200)}`);
+        });
+      } catch { /* binary or oversized */ }
+    }
+  }
+  const limited = hits.length >= 100 || scanned >= 3000;
+  return (hits.join('\n') || 'No matches') + (limited ? '\n(Search limit reached; narrow the folder.)' : '');
+}
+
+const reply = (text: string) => ({ content: [{ type: 'text' as const, text }] });
+
+export function registerTools(server: McpServer) {
+  const tool = <S extends z.ZodRawShape>(
+    name: string, description: string, shape: S, run: (args: z.infer<z.ZodObject<S>>) => string,
+  ) =>
+    server.registerTool(name, { description, inputSchema: z.object(shape) }, async (args: unknown) =>
+      reply(run(args as z.infer<z.ZodObject<S>>)));
+
+  const file = z.string().describe('Absolute path');
+  const read = (p: string) => {
+    const text = current(resolveSafe(p));
+    if (text === null) throw new Error(`File not found: ${p}`);
+    return text;
+  };
+
+  tool('list_roots', 'Folders you may access', {}, () => JSON.stringify(state.roots));
+  tool('list_dir', 'List a folder', { path: file }, (a) =>
+    list(resolveSafe(a.path)).map(([n, d]) => (d ? n + '/' : n)).sort().join('\n') || '(empty)');
+  tool('read_file', 'Read a text file, including your pending edits', { path: file }, (a) => read(a.path));
+  tool('search', 'Find exact text under a folder', { path: file, query: z.string().min(1) }, (a) =>
+    search(resolveSafe(a.path), a.query));
+
+  tool('create_file', 'Propose a new file', { path: file, content: z.string() }, (a) => {
+    const p = resolveSafe(a.path, true);
+    if (current(p) !== null) throw new Error('File exists; use patch_file.');
+    return stage(p, a.content);
+  });
+  tool('patch_file', 'Propose replacing text that occurs exactly once',
+    { path: file, old_text: z.string().min(1), new_text: z.string() }, (a) => {
+      const p = resolveSafe(a.path, true);
+      const parts = read(p).split(a.old_text);
+      if (parts.length !== 2) throw new Error(`old_text occurs ${parts.length - 1} times; it must occur once.`);
+      return stage(p, parts.join(a.new_text));
+    });
+  tool('delete_file', 'Propose deleting a file', { path: file }, (a) => {
+    const p = resolveSafe(a.path, true);
+    read(p);
+    return stage(p, null);
+  });
+  tool('list_changes', 'Review status of your proposals, with rejection reasons', {}, () =>
+    JSON.stringify(state.changes
+      .filter((c) => { try { resolveSafe(c.path); return true; } catch { return false; } })
+      .slice(-50)
+      .map(({ id, path, status, reason }) => ({ id, path, status, reason }))));
+  tool('discard_change', 'Withdraw one of your pending proposals', { id: z.string() }, (a) => {
+    const c = state.changes.find((x) => x.id === a.id && x.status === 'pending');
+    if (!c) throw new Error('No pending change with that id');
+    resolveSafe(c.path, true);
+    state.changes = state.changes.filter((x) => x !== c);
+    save();
+    return 'Discarded';
+  });
+}
