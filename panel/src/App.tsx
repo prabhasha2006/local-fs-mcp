@@ -15,6 +15,7 @@ export function App() {
   const [error, setError] = useState('');
   const [muted, setMuted] = useState(() => localStorage.getItem('notification-sounds-muted') === 'true');
   const previousChanges = useRef<Map<string, Change> | null>(null);
+  const previousCommands = useRef<Map<string, Command> | null>(null);
   const fail = (e: Error) => setError(e.message);
   const playSound = useCallback((file: string) => {
     if (muted) return;
@@ -60,12 +61,28 @@ export function App() {
     api<State>(url, method, body).then(setState).catch(fail);
   };
 
-  const pendingCommands = state.commands?.filter((c) => c.status === 'pending').length ?? 0;
-  const seenCommands = useRef(0);
   useEffect(() => {
-    if (pendingCommands > seenCommands.current) playSound('waiting.mp3');
-    seenCommands.current = pendingCommands;
-  }, [pendingCommands, playSound]);
+    const previous = previousCommands.current;
+    const current = new Map((state.commands ?? []).map((command) => [command.id, command]));
+
+    if (previous) {
+      for (const command of current.values()) {
+        const old = previous.get(command.id);
+        if (!old) {
+          if (command.status === 'pending') playSound('waiting.mp3');
+          else if (command.status === 'running' || command.status === 'done') playSound('command.mp3');
+          else if (command.status === 'rejected' || command.status === 'failed' || command.status === 'stopped') playSound('rejected.mp3');
+          continue;
+        }
+
+        if (old.status === 'pending' && (command.status === 'running' || command.status === 'done')) playSound('command.mp3');
+        else if (old.status === 'pending' && command.status === 'rejected') playSound('rejected.mp3');
+        else if (old.status === 'running' && (command.status === 'failed' || command.status === 'stopped')) playSound('rejected.mp3');
+      }
+    }
+
+    previousCommands.current = current;
+  }, [state.commands, playSound]);
 
   const waiting = state.changes.filter((c) => c.status === 'pending').length;
 
@@ -74,7 +91,7 @@ export function App() {
       <header className="shrink-0 border-b border-white/[0.08] bg-[#0b0b0b] py-3">
         <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-3">
-            <div className="flex size-9 items-center justify-center"><img src="/folder.png" alt="Local files" className="size-8 object-contain" /></div>
+            <div className="flex size-10 items-center justify-center"><img src="/folder.png" alt="Local files" className="size-10 object-contain" /></div>
             <div>
               <h1 className="text-[15px] font-semibold tracking-[-0.03em] text-white">Local files MCP</h1>
               <p className="mt-0.2 text-xs text-[#777]">{waiting ? `${waiting} changes need your review` : 'Share folders across tools'}</p>

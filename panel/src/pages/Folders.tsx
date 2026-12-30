@@ -60,7 +60,7 @@ export function Folders({ roots, run, onError, auth }: { roots: Root[]; run: Run
                 <p className="truncate text-[13px] font-medium text-[#eee]" title={name(r.path)}>{name(r.path)}</p>
               </div>
               <button
-                className="!size-8 !min-h-0 shrink-0 !justify-center !rounded-full !p-0"
+                className="!size-8 !min-h-0 shrink-0 !justify-center !rounded-full !p-0 border-0"
                 aria-label={`Stop sharing ${r.path}`}
                 title="Stop sharing"
                 onClick={() => run('/roots', 'DELETE', { path: r.path })}
@@ -80,7 +80,7 @@ export function Folders({ roots, run, onError, auth }: { roots: Root[]; run: Run
                   type="button"
                   aria-pressed={on}
                   disabled={label === 'Cmd' && auth === 'none'}
-                  className={`!min-h-8 !justify-center !rounded-full !border-0 !px-2 !text-xs disabled:opacity-30 ${on ? '!bg-white !text-black' : '!bg-white/[0.05] !text-[#888] hover:!bg-white/[0.12] hover:!text-white'}`}
+                  className={`!min-h-8 !justify-center !rounded-full !border-0 !px-2 !text-xs disabled:opacity-30 ${on ? '!bg-slate-300 !text-black' : '!bg-white/[0.1] !text-[#888] hover:!bg-white/[0.12] hover:!text-white'}`}
                   onClick={toggle}
                 >
                   {label}
