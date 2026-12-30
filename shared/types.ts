@@ -1,6 +1,16 @@
 export type Mode = 'read' | 'propose';
 export type AuthMode = 'bearer' | 'url' | 'none';
-export interface Root { path: string; mode: Mode; autoAccept?: boolean }
+export interface Root { path: string; mode: Mode; read?: boolean; autoAccept?: boolean; commands?: boolean; autoRun?: boolean }
+export interface Command {
+  id: string;
+  cwd: string;
+  command: string;
+  script?: string;          // package.json script text shown at approval
+  status: 'pending' | 'running' | 'done' | 'failed' | 'rejected' | 'stopped';
+  output: string;
+  exitCode?: number | null;
+  createdAt: number;
+}
 export interface Change {
   id: string;
   path: string;

@@ -2,6 +2,7 @@ import { readdirSync } from 'node:fs';
 import path from 'node:path';
 import type { McpServer } from '@modelcontextprotocol/server';
 import { z } from 'zod';
+import { allowed, find, request, stop, wait } from '../core/commands.js';
 import { inside, resolveSafe } from '../core/paths.js';
 import { current, stage } from '../core/staging.js';
 import { save, state } from '../core/store.js';
@@ -53,10 +54,10 @@ const reply = (text: string) => ({ content: [{ type: 'text' as const, text }] })
 
 export function registerTools(server: McpServer) {
   const tool = <S extends z.ZodRawShape>(
-    name: string, description: string, shape: S, run: (args: z.infer<z.ZodObject<S>>) => string,
+    name: string, description: string, shape: S, run: (args: z.infer<z.ZodObject<S>>) => string | Promise<string>,
   ) =>
     server.registerTool(name, { description, inputSchema: z.object(shape) }, async (args: unknown) =>
-      reply(run(args as z.infer<z.ZodObject<S>>)));
+      reply(await run(args as z.infer<z.ZodObject<S>>)));
 
   const file = z.string().describe('Absolute path');
   const read = (p: string) => {
@@ -79,6 +80,7 @@ export function registerTools(server: McpServer) {
   });
   tool('patch_file', 'Propose replacing text that occurs exactly once',
     { path: file, old_text: z.string().min(1), new_text: z.string() }, (a) => {
+      resolveSafe(a.path); // patching needs Read too
       const p = resolveSafe(a.path, true);
       const parts = read(p).split(a.old_text);
       if (parts.length !== 2) throw new Error(`old_text occurs ${parts.length - 1} times; it must occur once.`);
@@ -89,9 +91,25 @@ export function registerTools(server: McpServer) {
     read(p);
     return stage(p, null);
   });
+  const result = async (id: string) => {
+    const c = await wait(id);
+    allowed(c.cwd);
+    return JSON.stringify({ id, status: c.status, exitCode: c.exitCode, output: c.output });
+  };
+  tool('run_command', 'Run a shell command in a shared folder, e.g. "npm run build". The user must approve it in the panel. Waits up to 45s and returns the output; if status is still pending or running, call command_status. It runs against files on disk, not pending proposals.',
+    { cwd: file, command: z.string().trim().min(1).max(2000) }, (a) => result(request(a.cwd, a.command).id));
+  tool('command_status', 'Wait up to 45s for a requested command, then return its status and recent output', { id: z.string() }, (a) => {
+    allowed(find(a.id).cwd);
+    return result(a.id);
+  });
+  tool('stop_command', 'Stop a running command', { id: z.string() }, (a) => {
+    allowed(find(a.id).cwd);
+    stop(a.id);
+    return 'Stopped';
+  });
   tool('list_changes', 'Review status of your proposals, with rejection reasons', {}, () =>
     JSON.stringify(state.changes
-      .filter((c) => { try { resolveSafe(c.path); return true; } catch { return false; } })
+      .filter((c) => { try { resolveSafe(c.path, 'any'); return true; } catch { return false; } })
       .slice(-50)
       .map(({ id, path, status, reason }) => ({ id, path, status, reason }))));
   tool('discard_change', 'Withdraw one of your pending proposals', { id: z.string() }, (a) => {

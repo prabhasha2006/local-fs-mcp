@@ -3,6 +3,7 @@ import path from 'node:path';
 import { Router } from 'express';
 import { z } from 'zod';
 import { TOKEN } from '../config.js';
+import { reviewCommand, stop } from '../core/commands.js';
 import { review, undoLastAccepted } from '../core/staging.js';
 import { save, state } from '../core/store.js';
 
@@ -32,11 +33,15 @@ api.get('/browse', (req, res) => {
 api.put('/roots', (req, res) => {
   const body = z.object({
     path: z.string().min(1), mode: z.enum(['read', 'propose']), autoAccept: z.boolean().optional(),
+    commands: z.boolean().optional(), read: z.boolean().optional(), autoRun: z.boolean().optional(),
   }).parse(req.body);
   if (!path.isAbsolute(body.path)) throw new Error('Use an absolute path');
   const full = realpathSync(body.path);
   if (!statSync(full).isDirectory()) throw new Error('Not a folder');
-  const updated = { path: full, mode: body.mode, autoAccept: body.mode === 'propose' && body.autoAccept === true };
+  const commands = body.commands ?? state.roots.find((r) => r.path === full)?.commands ?? false;
+  const read = body.read ?? state.roots.find((r) => r.path === full)?.read ?? true;
+  const autoRun = commands && (body.autoRun ?? state.roots.find((r) => r.path === full)?.autoRun ?? false);
+  const updated = { path: full, mode: body.mode, read, autoRun, autoAccept: body.mode === 'propose' && body.autoAccept === true, commands };
   const existingIndex = state.roots.findIndex((r) => r.path === full);
   if (existingIndex === -1) {
     state.roots = [...state.roots, updated];
@@ -80,6 +85,25 @@ api.post('/changes/undo-last', (_req, res) => {
 /** Clears history only; pending proposals and files on disk are untouched. */
 api.delete('/changes', (_req, res) => {
   state.changes = state.changes.filter((c) => c.status === 'pending');
+  state.commands = state.commands?.filter((c) => c.status === 'pending' || c.status === 'running');
+  save();
+  res.json(state);
+});
+
+api.post('/commands/:id', (req, res) => {
+  const { accept } = z.object({ accept: z.boolean() }).parse(req.body);
+  reviewCommand(String(req.params.id), accept);
+  res.json(state);
+});
+
+api.post('/commands/:id/stop', (req, res) => {
+  stop(String(req.params.id));
+  res.json(state);
+});
+
+/** Clears finished commands only. */
+api.delete('/commands', (_req, res) => {
+  state.commands = state.commands?.filter((c) => c.status === 'pending' || c.status === 'running');
   save();
   res.json(state);
 });

@@ -2,7 +2,8 @@ import { ArrowUp01Icon, Cancel01Icon, Delete02Icon, Tick02Icon } from '@hugeicon
 import { HugeiconsIcon } from '@hugeicons/react';
 import { Undo2 } from 'lucide-react';
 import { useState } from 'react';
-import type { Change, Root } from '../../../shared/types';
+import type { Change, Command, Root } from '../../../shared/types';
+import { CommandRow } from './Commands';
 import type { Run } from '../App';
 import { DiffView } from '../components/DiffView';
 
@@ -53,9 +54,15 @@ function Pending({ c, run }: { c: Change; run: Run }) {
   );
 }
 
-export function Changes({ changes, roots, run, onUndo, onClearHistory }: { changes: Change[]; roots: Root[]; run: Run; onUndo: () => void; onClearHistory: () => void }) {
+export function Changes({ changes, commands, roots, run, onUndo, onClearHistory }: { changes: Change[]; commands: Command[]; roots: Root[]; run: Run; onUndo: () => void; onClearHistory: () => void }) {
   const open = changes.filter((c) => c.status === 'pending');
-  const done = changes.filter((c) => c.status !== 'pending').reverse();
+  const done = changes.filter((c) => c.status !== 'pending');
+  const asked = commands.filter((c) => c.status === 'pending');
+  const ran = commands.filter((c) => c.status !== 'pending');
+  const history = [
+    ...done.map((c) => ({ time: c.reviewedAt ?? c.updatedAt, row: <History key={c.id} c={c} roots={roots} /> })),
+    ...ran.map((c) => ({ time: c.createdAt, row: <CommandRow key={c.id} c={c} roots={roots} run={run} /> })),
+  ].sort((a, b) => b.time - a.time);
   const lastAccepted = changes
     .filter((c) => c.status === 'accepted')
     .sort((a, b) => (b.reviewedAt ?? b.updatedAt) - (a.reviewedAt ?? a.updatedAt))[0];
@@ -82,21 +89,22 @@ export function Changes({ changes, roots, run, onUndo, onClearHistory }: { chang
       <div className="flex items-center justify-between gap-3 border-b border-white/[0.3] pb-4">
         <div>
           {/* <p className="eyebrow mb-1">INBOX</p> */}
-          <h2 className="heading">Waiting for review <span className="ml-1 text-[#777]">({open.length})</span></h2>
+          <h2 className="heading">Waiting for review <span className="ml-1 text-[#777]">({open.length + asked.length})</span></h2>
         </div>
         {open.length > 0 && (
           <button className="primary" onClick={acceptAll}><HugeiconsIcon icon={Tick02Icon} size={16} />Accept all</button>
         )}
       </div>
       {/* {!open.length && <p className="card muted p-8 text-center">All caught up. New proposals from Claude appear here.</p>} */}
+      {asked.length > 0 && <ul>{asked.map((c) => <CommandRow key={c.id} c={c} roots={roots} run={run} />)}</ul>}
       {open.map((c) => <Pending key={c.id} c={c} run={run} />)}
 
-      {done.length > 0 && (
+      {history.length > 0 && (
         <section className="mt-10 space-y-3">
           <div className="flex items-end justify-between gap-3 border-b border-white/[0.3] pb-3">
             <div>
               {/* <p className="eyebrow mb-1">ACTIVITY</p> */}
-              <h2 className="heading text-base">History <span className="ml-1 text-[#999]">({done.length})</span></h2>
+              <h2 className="heading text-base">History <span className="ml-1 text-[#999]">({history.length})</span></h2>
             </div>
             <div className="flex items-center gap-1">
               {lastAccepted && <button className="!min-h-8 !border-0 !px-3 !text-xs hover:!border-0 focus-visible:!border-0" onClick={undoLast}><Undo2 size={15} />Undo</button>}
@@ -104,7 +112,7 @@ export function Changes({ changes, roots, run, onUndo, onClearHistory }: { chang
             </div>
           </div>
           <ul className="overflow-hidden">
-            {done.map((c) => <History key={c.id} c={c} roots={roots} />)}
+            {history.map((h) => h.row)}
           </ul>
         </section>
       )}

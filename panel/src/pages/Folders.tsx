@@ -40,7 +40,8 @@ export function Folders({ roots, run, onError, auth }: { roots: Root[]; run: Run
     setPickerOpen(true);
     loadPicker();
   };
-  const share = (path: string, mode: Mode, autoAccept = false) => run('/roots', 'PUT', { path, mode, autoAccept });
+  const share = (path: string, mode: Mode, autoAccept = false, commands?: boolean, read?: boolean, autoRun?: boolean) =>
+    run('/roots', 'PUT', { path, mode, autoAccept, commands, read, autoRun });
 
   return (
     <aside className="flex h-full min-h-0 flex-col overflow-hidden">
@@ -68,24 +69,42 @@ export function Folders({ roots, run, onError, auth }: { roots: Root[]; run: Run
               </button>
             </div>
             <p className="muted break-all text-xs">{r.path}</p>
-            <div className="grid grid-cols-2 gap-1 rounded-xl bg-[#0b0b0b]" role="group" aria-label="Folder access">
-              <button
-                type="button"
-                aria-pressed={r.mode === 'read'}
-                className={`!min-h-9 !justify-center !rounded-full !border-0 !px-2 !text-xs ${r.mode === 'read' ? '!bg-white/[0.12] !text-white' : '!bg-transparent !text-[#888] hover:!bg-white/[0.05] hover:!text-white'}`}
-                onClick={() => r.mode !== 'read' && share(r.path, 'read')}
-              >
-                Read only
-              </button>
-              <button
-                type="button"
-                aria-pressed={r.mode === 'propose'}
-                className={`!min-h-9 !justify-center !rounded-full !border-0 !px-2 !text-xs ${r.mode === 'propose' ? '!bg-white/[0.12] !text-white' : '!bg-transparent !text-[#888] hover:!bg-white/[0.05] hover:!text-white'}`}
-                onClick={() => r.mode !== 'propose' && share(r.path, 'propose')}
-              >
-                Read &amp; write
-              </button>
+            <div className="grid grid-cols-3 gap-1 rounded-xl bg-[#0b0b0b]" role="group" aria-label="Folder access">
+              {([
+                ['Read', r.read !== false, () => share(r.path, r.mode, r.autoAccept, undefined, r.read === false)],
+                ['Write', r.mode === 'propose', () => share(r.path, r.mode === 'propose' ? 'read' : 'propose', r.autoAccept)],
+                ['Cmd', !!r.commands && auth !== 'none', () => share(r.path, r.mode, r.autoAccept, !r.commands)],
+              ] as const).map(([label, on, toggle]) => (
+                <button
+                  key={label}
+                  type="button"
+                  aria-pressed={on}
+                  disabled={label === 'Cmd' && auth === 'none'}
+                  className={`!min-h-9 !justify-center !rounded-full !border-0 !px-2 !text-xs disabled:opacity-30 ${on ? '!bg-white !text-black' : '!bg-white/[0.05] !text-[#888] hover:!bg-white/[0.12] hover:!text-white'}`}
+                  onClick={toggle}
+                >
+                  {label}
+                </button>
+              ))}
             </div>
+            {auth !== 'none' && r.commands && (
+              <div className="flex items-center justify-between gap-3">
+                <span className="text-sm text-[#aaa]">Auto-run commands</span>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={!!r.autoRun}
+                  aria-label="Auto-run commands"
+                  onClick={() => share(r.path, r.mode, r.autoAccept, undefined, undefined, !r.autoRun)}
+                  className={`relative !h-6 !min-h-0 !w-11 !shrink-0 !rounded-full !border-0 !p-0 transition-colors ${r.autoRun ? '!bg-indigo-500' : '!bg-white/15'}`}
+                >
+                  <span className={`absolute top-1 size-4 rounded-full bg-white shadow-sm transition-transform ${r.autoRun ? 'translate-x-2' : '-translate-x-2'}`} />
+                </button>
+              </div>
+            )}
+            {auth !== 'none' && r.autoRun && (
+              <p className="text-xs text-amber-400">Commands run immediately with your full user rights, without review.</p>
+            )}
             {auth !== 'none' && r.mode === 'propose' && (
               <div className="flex items-center justify-between gap-3">
                 <span className="text-sm text-[#aaa]">Auto-accept changes</span>

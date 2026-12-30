@@ -1,13 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { VolumeHighIcon, VolumeMute02Icon } from '@hugeicons/core-free-icons';
 import { HugeiconsIcon } from '@hugeicons/react';
-import type { AuthMode, Change, Root } from '../../shared/types';
+import type { AuthMode, Change, Command, Root } from '../../shared/types';
 import { AuthControl } from './components/AuthControl';
 import { api } from './lib/api';
 import { Changes } from './pages/Changes';
 import { Folders } from './pages/Folders';
 
-export type State = { roots: Root[]; changes: Change[]; auth?: AuthMode };
+export type State = { roots: Root[]; changes: Change[]; commands?: Command[]; auth?: AuthMode };
 export type Run = (url: string, method: string, body: unknown) => void;
 
 export function App() {
@@ -60,6 +60,13 @@ export function App() {
     api<State>(url, method, body).then(setState).catch(fail);
   };
 
+  const pendingCommands = state.commands?.filter((c) => c.status === 'pending').length ?? 0;
+  const seenCommands = useRef(0);
+  useEffect(() => {
+    if (pendingCommands > seenCommands.current) playSound('waiting.mp3');
+    seenCommands.current = pendingCommands;
+  }, [pendingCommands, playSound]);
+
   const waiting = state.changes.filter((c) => c.status === 'pending').length;
 
   return (
@@ -91,7 +98,7 @@ export function App() {
       <main className="mx-auto grid min-h-0 w-full max-w-[1440px] flex-1 items-stretch gap-6 overflow-hidden py-5 lg:grid-cols-[280px_minmax(0,1fr)] lg:gap-10">
         {error && <p role="alert" className="rounded-lg border border-red-400/20 bg-red-400/[0.07] p-3 text-sm text-red-200 lg:col-span-2">{error}</p>}
         <Folders roots={state.roots} run={run} onError={fail} auth={state.auth ?? 'bearer'} />
-        <Changes changes={state.changes} roots={state.roots} run={run} onUndo={() => playSound('rejected.mp3')} onClearHistory={() => playSound('rejected.mp3')} />
+        <Changes changes={state.changes} commands={state.commands ?? []} roots={state.roots} run={run} onUndo={() => playSound('rejected.mp3')} onClearHistory={() => playSound('rejected.mp3')} />
       </main>
     </div>
   );
