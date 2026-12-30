@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
-import type { Change, Root } from '../../shared/types';
-import { CopyKey } from './components/CopyKey';
+import type { AuthMode, Change, Root } from '../../shared/types';
+import { AuthControl } from './components/AuthControl';
 import { api } from './lib/api';
 import { Changes } from './pages/Changes';
 import { Folders } from './pages/Folders';
 
-export type State = { roots: Root[]; changes: Change[] };
+export type State = { roots: Root[]; changes: Change[]; auth?: AuthMode };
 export type Run = (url: string, method: string, body: unknown) => void;
 
 export function App() {
@@ -35,7 +35,7 @@ export function App() {
             <h1 className="text-lg font-semibold">Local files</h1>
             <p className="muted">{waiting ? `${waiting} waiting for review` : 'Nothing waiting'}</p>
           </div>
-          <CopyKey onError={fail} />
+          <AuthControl mode={state.auth ?? 'bearer'} run={run} onError={fail} />
         </div>
       </header>
       <main className="mx-auto grid max-w-6xl items-start gap-6 p-4 md:grid-cols-[20rem_minmax(0,1fr)]">

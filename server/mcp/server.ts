@@ -1,7 +1,7 @@
 import { toNodeHandler } from '@modelcontextprotocol/node';
 import { createMcpHandler, McpServer } from '@modelcontextprotocol/server';
 import express from 'express';
-import { requireToken } from '../middleware/auth.js';
+import { requireAuth } from '../middleware/auth.js';
 import { registerTools } from './tools.js';
 
 export function createMcpApp() {
@@ -12,6 +12,6 @@ export function createMcpApp() {
     return server;
   }));
   const app = express();
-  app.all('/mcp', requireToken, express.json({ limit: '3mb' }), (req, res) => void handler(req, res, req.body));
+  app.all(['/mcp', '/mcp/:key'], requireAuth, express.json({ limit: '3mb' }), (req, res) => void handler(req, res, req.body));
   return app;
 }

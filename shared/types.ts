@@ -1,4 +1,5 @@
 export type Mode = 'read' | 'propose';
+export type AuthMode = 'bearer' | 'url' | 'none';
 export interface Root { path: string; mode: Mode; autoAccept?: boolean }
 export interface Change {
   id: string;

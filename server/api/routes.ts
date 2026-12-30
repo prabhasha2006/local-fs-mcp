@@ -39,6 +39,31 @@ api.delete('/roots', (req, res) => {
   res.json(state);
 });
 
+api.put('/auth', (req, res) => {
+  state.auth = z.object({ mode: z.enum(['bearer', 'url', 'none']) }).parse(req.body).mode;
+  save();
+  res.json(state);
+});
+
+// Only the versions the panel has shown are accepted: `seen` guards against newer edits.
+api.post('/accept-all', (req, res) => {
+  const { items } = z.object({ items: z.array(z.object({ id: z.string(), seen: z.number() })) }).parse(req.body);
+  const failed: string[] = [];
+  for (const { id, seen } of items) {
+    const name = path.basename(state.changes.find((c) => c.id === id)?.path ?? id);
+    try { review(id, true, seen); } catch (e) { failed.push(`${name}: ${(e as Error).message}`); }
+  }
+  if (failed.length) throw new Error(`Not accepted: ${failed.join('; ')}`);
+  res.json(state);
+});
+
+/** Clears history only; pending proposals and files on disk are untouched. */
+api.delete('/changes', (_req, res) => {
+  state.changes = state.changes.filter((c) => c.status === 'pending');
+  save();
+  res.json(state);
+});
+
 api.post('/changes/:id', (req, res) => {
   const body = z.object({ accept: z.boolean(), seen: z.number(), reason: z.string().optional() }).parse(req.body);
   review(String(req.params.id), body.accept, body.seen, body.reason);
