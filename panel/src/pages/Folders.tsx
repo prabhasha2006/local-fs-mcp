@@ -69,7 +69,7 @@ export function Folders({ roots, run, onError, auth }: { roots: Root[]; run: Run
               </button>
             </div>
             <p className="muted break-all text-xs">{r.path}</p>
-            <div className="grid grid-cols-3 gap-3 rounded-xl bg-[#0b0b0b]" role="group" aria-label="Folder access">
+            <div className="grid grid-cols-3 gap-3 rounded-xl bg-[#0b0b0b] py-1" role="group" aria-label="Folder access">
               {([
                 ['Read', r.read !== false, () => share(r.path, r.mode, r.autoAccept, undefined, r.read === false)],
                 ['Write', r.mode === 'propose', () => share(r.path, r.mode === 'propose' ? 'read' : 'propose', r.autoAccept)],
@@ -130,12 +130,12 @@ export function Folders({ roots, run, onError, auth }: { roots: Root[]; run: Run
         ))}
       </div>
 
-      <div className="relative z-10 shrink-0 space-y-2 border-t border-white/[0.08] bg-[#0b0b0b] pt-3">
-        <input className="w-full" aria-label="Folder path" placeholder="Paste a folder path" value={dir}
+      <div className="relative z-10 shrink-0 space-y-0 border-t border-white/[0.08] bg-[#0b0b0b] pt-3">
+        <input className="w-full rounded-none rounded-t-2xl" aria-label="Folder path" placeholder="Paste a folder path" value={dir}
           onChange={(e) => setDir(e.target.value)} />
-        <div className="flex gap-2">
-          <button className="primary flex-1" disabled={!dir.trim()} onClick={() => share(dir, 'read')}>Share read only</button>
-          <button className="flex-1" onClick={browse}>Browse</button>
+        <div className="flex gap-0">
+          <button className="primary rounded-none rounded-bl-2xl flex-1" disabled={!dir.trim()} onClick={() => share(dir, 'read')}>Share read only</button>
+          <button className="secondary rounded-none rounded-br-2xl flex-1" onClick={browse}>Browse</button>
         </div>
       </div>
 

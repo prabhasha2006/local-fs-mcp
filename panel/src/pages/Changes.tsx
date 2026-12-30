@@ -2,6 +2,7 @@ import { ArrowUp01Icon, Cancel01Icon, Delete02Icon, Tick02Icon } from '@hugeicon
 import { HugeiconsIcon } from '@hugeicons/react';
 import { Undo2 } from 'lucide-react';
 import { useState } from 'react';
+import { diffLines } from 'diff';
 import type { Change, Command, Root } from '../../../shared/types';
 import { CommandRow } from './Commands';
 import type { Run } from '../App';
@@ -24,10 +25,24 @@ const relativePath = (filePath: string, roots: Root[]) => {
   : ['Edit', 'border border-sky-400/30 bg-sky-400/10 text-sky-200']; */
 const kind = (c: Change) =>
   c.proposed === null ? ['Delete', 'bg-red-400/30 text-red-300']
-  : c.base === null ? ['Create', 'bg-emerald-400/30 text-emerald-300']
-  : ['Edit', 'bg-indigo-400/30 text-indigo-300'];
+    : c.base === null ? ['Create', 'bg-emerald-400/30 text-emerald-300']
+      : ['Edit', 'bg-indigo-400/30 text-indigo-300'];
 const Badge = ({ c }: { c: Change }) =>
-  <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${kind(c)[1]}`}>{kind(c)[0]}</span>;
+  <span className={`w-11 shrink-0 rounded px-1 py-0.5 text-center text-xs font-medium ${kind(c)[1]}`}>{kind(c)[0]}</span>;
+
+function DiffSummary({ c }: { c: Change }) {
+  const parts = diffLines(c.base ?? '', c.proposed ?? '');
+  const count = (value: string) => value ? value.split('\n').length - (value.endsWith('\n') ? 1 : 0) : 0;
+  const added = parts.filter((part) => part.added).reduce((total, part) => total + count(part.value), 0);
+  const removed = parts.filter((part) => part.removed).reduce((total, part) => total + count(part.value), 0);
+
+  return (
+    <div className="flex shrink-0 items-center gap-1 text-[11px] font-medium tabular-nums">
+      <span className="rounded bg-emerald-500/20 px-2 py-0.5 text-emerald-400">+{added}</span>
+      <span className="rounded bg-red-500/20 px-2 py-0.5 text-rose-400">-{removed}</span>
+    </div>
+  );
+}
 
 function Pending({ c, run }: { c: Change; run: Run }) {
   const [reason, setReason] = useState('');
@@ -42,13 +57,16 @@ function Pending({ c, run }: { c: Change; run: Run }) {
           <h3 className="font-medium">{name(c.path)}</h3>
           <p className="muted break-all text-xs">{c.path}</p>
         </div>
+        <div className="ml-auto flex items-center gap-1 pr-1">
+          <DiffSummary c={c} />
+        </div>
       </header>
       <DiffView before={c.base ?? ''} after={c.proposed ?? ''} />
       <footer className="flex flex-wrap gap-2 p-3">
-        <input className="min-w-40 flex-1" aria-label="Reason for rejecting" placeholder="Reason for rejecting (optional)"
+        <input className="min-w-40 flex-1 border-none" aria-label="Reason for rejecting" placeholder="Reason for rejecting (optional)"
           value={reason} onChange={(e) => setReason(e.target.value)} />
-        <button onClick={() => review(false)}><HugeiconsIcon icon={Cancel01Icon} size={16} />Reject</button>
-        <button className="primary" onClick={() => review(true)}><HugeiconsIcon icon={Tick02Icon} size={16} />Accept</button>
+        <button className='border-none' onClick={() => review(false)}><HugeiconsIcon icon={Cancel01Icon} size={16} />Reject</button>
+        {!reason && <button className="primary" onClick={() => review(true)}><HugeiconsIcon icon={Tick02Icon} size={16} />Accept</button>}
       </footer>
     </article>
   );
@@ -126,20 +144,21 @@ function History({ c, roots }: { c: Change; roots: Root[] }) {
 
   return (
     <li className={open ? 'bg-white/[0.035]' : 'transition-colors hover:bg-white/[0.025]'}>
-      <div className="flex min-w-0 items-center gap-3 -px-4 py-1.5">
+      <div className="grid min-w-0 grid-cols-[44px_minmax(0,1fr)_64px_68px_20px_100px] items-center gap-3 py-1.5">
         <Badge c={c} />
-        <span className="min-w-0 flex-1 truncate text-[13px] font-medium text-[#ededed]" title={c.path}>{name(c.path)} {!open && <span className="ml-2 text-[#777] text-xs">{relativePath(c.path, roots)}</span>}</span>
-        <span className="shrink-0 text-[11px] tabular-nums text-[#888]" title={new Date(c.reviewedAt ?? c.updatedAt).toLocaleString()}>
+        <span className="min-w-0 truncate text-[13px] font-medium text-[#ededed]" title={c.path}>{name(c.path)} {!open && <span className="ml-2 text-xs text-[#777]">{relativePath(c.path, roots)}</span>}</span>
+        <div className="flex w-16 justify-end"><DiffSummary c={c} /></div>
+        <span className="w-[68px] text-right text-[11px] tabular-nums text-[#888]" title={new Date(c.reviewedAt ?? c.updatedAt).toLocaleString()}>
           {new Date(c.reviewedAt ?? c.updatedAt).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })}
         </span>
         <span
-          className={`flex shrink-0 items-center justify-center ${c.status === 'accepted' ? 'text-emerald-300' : c.status === 'undone' ? 'text-amber-300' : 'text-red-300'}`}
+          className={`flex w-5 items-center justify-center ${c.status === 'accepted' ? 'text-emerald-300' : c.status === 'undone' ? 'text-amber-300' : 'text-red-300'}`}
           title={c.status === 'undone' ? 'Undone' : c.auto ? 'Auto-accepted' : c.status === 'accepted' ? 'Accepted' : 'Rejected'}
           aria-label={c.status === 'undone' ? 'Undone' : c.auto ? 'Auto-accepted' : c.status === 'accepted' ? 'Accepted' : 'Rejected'}
         >
           <HugeiconsIcon icon={c.status === 'accepted' ? Tick02Icon : Cancel01Icon} size={17} />
         </span>
-        <button className="shrink-0 !min-h-8 !border-0 !px-3 !text-xs hover:!border-0 focus-visible:!border-0" aria-expanded={open} onClick={() => setOpen(!open)}>
+        <button className="w-[100px] shrink-0 !min-h-8 !border-0 !px-2 !text-xs hover:!border-0 focus-visible:!border-0" aria-expanded={open} onClick={() => setOpen(!open)}>
           {open ? 'Hide diff' : 'Show diff'}
         </button>
       </div>

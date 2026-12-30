@@ -16,15 +16,16 @@ export function CommandRow({ c, roots, run }: { c: Command; roots: Root[]; run: 
   const pending = c.status === 'pending';
   return (
     <li className="py-1.5">
-      <div className="flex min-w-0 items-center gap-3">
-        <span className="rounded-full bg-amber-400/20 px-2 py-0.5 text-xs font-medium text-amber-300">Command</span>
-        <span className="min-w-0 flex-1 truncate font-mono text-[13px]" title={c.cwd}>
+      <div className="grid min-w-0 grid-cols-[44px_minmax(0,1fr)_64px_68px_20px_100px] items-center gap-3">
+        <span className="w-11 shrink-0 rounded bg-amber-400/20 px-1 py-0.5 text-center text-xs font-medium text-amber-300">Cmd</span>
+        <span className="min-w-0 truncate font-mono text-[13px]" title={c.cwd}>
           {c.command} <span className="ml-2 text-xs text-[#777]">{where(c.cwd, roots)}</span>
         </span>
-        <span className="shrink-0 text-[11px] tabular-nums text-[#888]">
+        <span className="w-16" />
+        <span className="w-[68px] text-right text-[11px] tabular-nums text-[#888]">
           {new Date(c.createdAt).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })}
         </span>
-        <span className={`flex shrink-0 items-center justify-center ${color[c.status]}`} title={c.status} aria-label={c.status}>
+        <span className={`flex w-5 items-center justify-center ${color[c.status]}`} title={c.status} aria-label={c.status}>
           {c.status === 'running' ? (
               <span className="flex gap-0.5">
                 {[0, 200, 400].map((delay) => <span key={delay} className="size-1 animate-pulse rounded-full bg-current" style={{ animationDelay: `${delay}ms`, animationDuration: '1.2s' }} />)}
@@ -34,8 +35,11 @@ export function CommandRow({ c, roots, run }: { c: Command; roots: Root[]; run: 
             : c.status === 'stopped' ? <Square size={15} />
             : <HugeiconsIcon icon={c.status === 'done' ? Tick02Icon : Cancel01Icon} size={17} />}
         </span>
-        {c.status === 'running' && <button className="shrink-0 !min-h-8 !border-0 !px-3 !text-xs !text-rose-400 hover:!border-0 focus-visible:!border-0" onClick={() => run(`/commands/${c.id}/stop`, 'POST', undefined)}>Stop</button>}
-        {!pending && <button className="shrink-0 !min-h-8 !border-0 !px-3 !text-xs hover:!border-0 focus-visible:!border-0" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? 'Hide output' : 'Show output'}</button>}
+        <div className="w-[100px]">
+          {c.status === 'running'
+            ? <button className="w-full shrink-0 !min-h-8 !border-0 !px-2 !text-xs !text-rose-400 hover:!border-0 focus-visible:!border-0" onClick={() => run(`/commands/${c.id}/stop`, 'POST', undefined)}>Stop</button>
+            : !pending && <button className="w-full shrink-0 !min-h-8 !border-0 !px-2 !text-xs hover:!border-0 focus-visible:!border-0" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? 'Hide output' : 'Show output'}</button>}
+        </div>
       </div>
       {pending && (
         <div className="card mt-2 space-y-2 p-3">

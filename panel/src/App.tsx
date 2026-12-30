@@ -100,7 +100,7 @@ export function App() {
           <div className="flex items-center gap-2">
             <button
               type="button"
-              className="!size-9 !min-h-0 !justify-center !rounded-full !p-0"
+              className="!size-9 !min-h-0 !justify-center !rounded-full !p-0 secondary"
               title={muted ? 'Unmute notification sounds' : 'Mute notification sounds'}
               aria-label={muted ? 'Unmute notification sounds' : 'Mute notification sounds'}
               aria-pressed={!muted}

@@ -78,10 +78,23 @@ body {
     @apply border-white bg-white text-[#111111] hover:border-[#dedede] hover:bg-[#dedede] hover:text-black;
   }
 
-  input, select {
+  button.secondary {
+    @apply border-none bg-white/[0.2] text-[#eee] hover:border-[#dedede] hover:bg-[#dedede] hover:text-black;
+  }
+
+  div.secondary {
+    @apply border-none bg-white/[0.2] text-[#eee] hover:border-none hover:bg-white/[0.2] hover:text-[#eee];
+  }
+
+  input {
     @apply min-h-10 rounded-full border border-white/[0.35] bg-[#151515] px-3 py-2 text-[13px]
       text-[#ededed] outline-none transition-colors placeholder:text-[#666666]
       hover:border-white/50 focus:border-white/40 focus:ring-2 focus:ring-white/[0.06];
+  }
+
+  select {
+    @apply rounded-full bg-[#151515] px-3 py-2 text-[13px]
+      text-[#ededed] outline-none transition-colors placeholder:text-[#666666];
   }
 
   input[type="checkbox"] {

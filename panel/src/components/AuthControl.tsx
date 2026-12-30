@@ -27,23 +27,23 @@ export function AuthControl({ mode, run, onError }: { mode: AuthMode; run: Run; 
 
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <div className="pr-2 flex items-center border rounded-full border-white/[0.35]">
+      <div className="pr-3 flex items-center rounded-full secondary">
         <span className="pl-2 flex size-9 shrink-0 items-center justify-center" title="Authentication" aria-label="Authentication">
           <HugeiconsIcon icon={Key01Icon} size={17} />
         </span>
-        <select className="min-w-[190px] bg-transparent border-0 pl-0" aria-label="Authentication" value={mode} onChange={(e) => change(e.target.value as AuthMode)}>
+        <select className="cursor-pointer h-9.5 min-w-[190px] bg-transparent border-0 pl-0" aria-label="Authentication" value={mode} onChange={(e) => change(e.target.value as AuthMode)}>
           <option value="bearer">API key header (Claude)</option>
           <option value="url">Secret URL (ChatGPT)</option>
           <option value="none">No auth (unsafe)</option>
         </select>
       </div>
       {mode !== 'none' && (
-        <button onClick={() => {
+        <button className='secondary' onClick={() => {
           if (confirm('Regenerate the key? Connected clients stop working until you give them the new one.')) run('/token', 'POST', undefined);
         }}><RefreshCw size={15} />Regenerate</button>
       )}
       {mode !== 'none' && (
-        <button onClick={copy}>{copied ? 'Copied' : mode === 'url' ? 'Copy secret path' : 'Copy API key'}</button>
+        <button className='secondary' onClick={copy}>{copied ? 'Copied' : mode === 'url' ? 'Copy secret path' : 'Copy API key'}</button>
       )}
     </div>
   );
