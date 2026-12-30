@@ -69,7 +69,7 @@ export function Folders({ roots, run, onError, auth }: { roots: Root[]; run: Run
               </button>
             </div>
             <p className="muted break-all text-xs">{r.path}</p>
-            <div className="grid grid-cols-3 gap-1 rounded-xl bg-[#0b0b0b]" role="group" aria-label="Folder access">
+            <div className="grid grid-cols-3 gap-3 rounded-xl bg-[#0b0b0b]" role="group" aria-label="Folder access">
               {([
                 ['Read', r.read !== false, () => share(r.path, r.mode, r.autoAccept, undefined, r.read === false)],
                 ['Write', r.mode === 'propose', () => share(r.path, r.mode === 'propose' ? 'read' : 'propose', r.autoAccept)],
@@ -80,7 +80,7 @@ export function Folders({ roots, run, onError, auth }: { roots: Root[]; run: Run
                   type="button"
                   aria-pressed={on}
                   disabled={label === 'Cmd' && auth === 'none'}
-                  className={`!min-h-9 !justify-center !rounded-full !border-0 !px-2 !text-xs disabled:opacity-30 ${on ? '!bg-white !text-black' : '!bg-white/[0.05] !text-[#888] hover:!bg-white/[0.12] hover:!text-white'}`}
+                  className={`!min-h-8 !justify-center !rounded-full !border-0 !px-2 !text-xs disabled:opacity-30 ${on ? '!bg-white !text-black' : '!bg-white/[0.05] !text-[#888] hover:!bg-white/[0.12] hover:!text-white'}`}
                   onClick={toggle}
                 >
                   {label}
