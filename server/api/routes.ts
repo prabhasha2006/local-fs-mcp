@@ -2,7 +2,7 @@ import { existsSync, readdirSync, realpathSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { Router } from 'express';
 import { z } from 'zod';
-import { TOKEN } from '../config.js';
+import { regenerateToken, TOKEN } from '../config.js';
 import { reviewCommand, stop } from '../core/commands.js';
 import { review, undoLastAccepted } from '../core/staging.js';
 import { save, state } from '../core/store.js';
@@ -13,6 +13,11 @@ api.get('/state', (_req, res) => void res.json(state));
 
 // Panel only: this router is never mounted on the tunneled MCP port.
 api.get('/token', (_req, res) => void res.set('Cache-Control', 'no-store').json({ token: TOKEN }));
+
+api.post('/token', (_req, res) => {
+  regenerateToken();
+  res.json(state);
+});
 
 api.get('/browse', (req, res) => {
   const requested = String(req.query.dir || '__drives__');

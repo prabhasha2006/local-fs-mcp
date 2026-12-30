@@ -1,5 +1,6 @@
 import { Key01Icon } from '@hugeicons/core-free-icons';
 import { HugeiconsIcon } from '@hugeicons/react';
+import { RefreshCw } from 'lucide-react';
 import { useState } from 'react';
 import type { AuthMode } from '../../../shared/types';
 import type { Run } from '../App';
@@ -36,6 +37,11 @@ export function AuthControl({ mode, run, onError }: { mode: AuthMode; run: Run; 
           <option value="none">No auth (unsafe)</option>
         </select>
       </div>
+      {mode !== 'none' && (
+        <button onClick={() => {
+          if (confirm('Regenerate the key? Connected clients stop working until you give them the new one.')) run('/token', 'POST', undefined);
+        }}><RefreshCw size={15} />Regenerate</button>
+      )}
       {mode !== 'none' && (
         <button onClick={copy}>{copied ? 'Copied' : mode === 'url' ? 'Copy secret path' : 'Copy API key'}</button>
       )}
