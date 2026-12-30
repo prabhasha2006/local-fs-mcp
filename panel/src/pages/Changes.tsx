@@ -38,8 +38,8 @@ function DiffSummary({ c }: { c: Change }) {
 
   return (
     <div className="flex shrink-0 items-center gap-1 text-[11px] font-medium tabular-nums">
-      <span className="rounded bg-emerald-500/20 px-2 py-0.5 text-emerald-400">+{added}</span>
-      <span className="rounded bg-red-500/20 px-2 py-0.5 text-rose-400">-{removed}</span>
+      <span className={`rounded bg-emerald-500/20 px-2 py-0.5 text-emerald-400 ${!added && 'invisible'}`}>+{added}</span>
+      <span className={`rounded bg-red-500/20 px-2 py-0.5 text-rose-400 ${!removed && 'invisible'}`}>-{removed}</span>
     </div>
   );
 }
