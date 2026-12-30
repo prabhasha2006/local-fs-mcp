@@ -1,4 +1,6 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { VolumeHighIcon, VolumeMute02Icon } from '@hugeicons/core-free-icons';
+import { HugeiconsIcon } from '@hugeicons/react';
 import type { AuthMode, Change, Root } from '../../shared/types';
 import { AuthControl } from './components/AuthControl';
 import { api } from './lib/api';
@@ -11,7 +13,40 @@ export type Run = (url: string, method: string, body: unknown) => void;
 export function App() {
   const [state, setState] = useState<State>({ roots: [], changes: [] });
   const [error, setError] = useState('');
+  const [muted, setMuted] = useState(() => localStorage.getItem('notification-sounds-muted') === 'true');
+  const previousChanges = useRef<Map<string, Change> | null>(null);
   const fail = (e: Error) => setError(e.message);
+  const playSound = useCallback((file: string) => {
+    if (muted) return;
+    const audio = new Audio(`/audio/${file}`);
+    audio.play().catch(() => {});
+  }, [muted]);
+
+  useEffect(() => {
+    localStorage.setItem('notification-sounds-muted', String(muted));
+  }, [muted]);
+
+  useEffect(() => {
+    const previous = previousChanges.current;
+    const current = new Map(state.changes.map((change) => [change.id, change]));
+
+    if (previous) {
+      for (const change of current.values()) {
+        const old = previous.get(change.id);
+        if (!old) {
+          if (change.status === 'pending') playSound('waiting.mp3');
+          else if (change.status === 'accepted' && change.auto) playSound('accepted.mp3');
+          continue;
+        }
+
+        if (old.status === 'pending' && change.status === 'accepted') playSound('accepted.mp3');
+        else if (old.status === 'pending' && change.status === 'rejected') playSound('rejected.mp3');
+      }
+    }
+
+    previousChanges.current = current;
+  }, [state.changes, playSound]);
+
   const refresh = useCallback(() => api<State>('/state').then(setState).catch(fail), []);
 
   useEffect(() => {
@@ -28,24 +63,36 @@ export function App() {
   const waiting = state.changes.filter((c) => c.status === 'pending').length;
 
   return (
-    <>
-      <header className="border-b border-white/[0.08] bg-[#0b0b0b] px-16 py-3">
+    <div className="flex h-dvh flex-col overflow-hidden px-6">
+      <header className="shrink-0 border-b border-white/[0.08] bg-[#0b0b0b] py-3">
         <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-3">
-            <div className="flex size-9 items-center justify-center"><img src="/data-sharing.png" alt="Local files" className="size-8 object-contain" /></div>
+            <div className="flex size-9 items-center justify-center"><img src="/folder.png" alt="Local files" className="size-8 object-contain" /></div>
             <div>
-              <h1 className="text-[15px] font-semibold tracking-[-0.03em] text-white">Local files</h1>
-              <p className="mt-0.5 text-xs text-[#777]">{waiting ? `${waiting} changes need your review` : 'Everything is up to date'}</p>
+              <h1 className="text-[15px] font-semibold tracking-[-0.03em] text-white">Local files MCP</h1>
+              <p className="mt-0.2 text-xs text-[#777]">{waiting ? `${waiting} changes need your review` : 'Share folders across tools'}</p>
             </div>
           </div>
-          <AuthControl mode={state.auth ?? 'bearer'} run={run} onError={fail} />
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              className="!size-9 !min-h-0 !justify-center !rounded-full !p-0"
+              title={muted ? 'Unmute notification sounds' : 'Mute notification sounds'}
+              aria-label={muted ? 'Unmute notification sounds' : 'Mute notification sounds'}
+              aria-pressed={!muted}
+              onClick={() => setMuted((value) => !value)}
+            >
+              <HugeiconsIcon icon={muted ? VolumeMute02Icon : VolumeHighIcon} size={18} />
+            </button>
+            <AuthControl mode={state.auth ?? 'bearer'} run={run} onError={fail} />
+          </div>
         </div>
       </header>
-      <main className="mx-auto grid max-w-[1440px] items-start gap-10 px-6 py-8 lg:grid-cols-[280px_minmax(0,1fr)] lg:gap-12">
+      <main className="mx-auto grid min-h-0 w-full max-w-[1440px] flex-1 items-stretch gap-6 overflow-hidden py-5 lg:grid-cols-[280px_minmax(0,1fr)] lg:gap-10">
         {error && <p role="alert" className="rounded-lg border border-red-400/20 bg-red-400/[0.07] p-3 text-sm text-red-200 lg:col-span-2">{error}</p>}
         <Folders roots={state.roots} run={run} onError={fail} auth={state.auth ?? 'bearer'} />
-        <Changes changes={state.changes} roots={state.roots} run={run} />
+        <Changes changes={state.changes} roots={state.roots} run={run} onUndo={() => playSound('rejected.mp3')} onClearHistory={() => playSound('rejected.mp3')} />
       </main>
-    </>
+    </div>
   );
 }

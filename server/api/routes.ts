@@ -1,10 +1,9 @@
-import { readdirSync, realpathSync, statSync } from 'node:fs';
-import { homedir } from 'node:os';
+import { existsSync, readdirSync, realpathSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { Router } from 'express';
 import { z } from 'zod';
 import { TOKEN } from '../config.js';
-import { review } from '../core/staging.js';
+import { review, undoLastAccepted } from '../core/staging.js';
 import { save, state } from '../core/store.js';
 
 export const api = Router();
@@ -15,10 +14,19 @@ api.get('/state', (_req, res) => void res.json(state));
 api.get('/token', (_req, res) => void res.set('Cache-Control', 'no-store').json({ token: TOKEN }));
 
 api.get('/browse', (req, res) => {
-  const dir = path.resolve(String(req.query.dir || homedir()));
+  const requested = String(req.query.dir || '__drives__');
+  if (requested === '__drives__') {
+    const folders = process.platform === 'win32'
+      ? Array.from('CDEFGHIJKLMNOPQRSTUVWXYZ', (letter) => `${letter}:\\`).filter((drive) => {
+          try { return existsSync(drive) && statSync(drive).isDirectory(); } catch { return false; }
+        })
+      : ['/'];
+    return void res.json({ dir: 'This PC', parent: null, folders });
+  }
+  const dir = path.resolve(requested);
   const folders = readdirSync(dir, { withFileTypes: true })
     .filter((e) => e.isDirectory()).map((e) => path.join(dir, e.name)).sort();
-  res.json({ dir, parent: path.dirname(dir), folders });
+  res.json({ dir, parent: path.parse(dir).root === dir ? '__drives__' : path.dirname(dir), folders });
 });
 
 api.put('/roots', (req, res) => {
@@ -60,6 +68,12 @@ api.post('/accept-all', (req, res) => {
     try { review(id, true, seen); } catch (e) { failed.push(`${name}: ${(e as Error).message}`); }
   }
   if (failed.length) throw new Error(`Not accepted: ${failed.join('; ')}`);
+  res.json(state);
+});
+
+/** Undo only the most recently accepted action, with a disk-content safety check. */
+api.post('/changes/undo-last', (_req, res) => {
+  undoLastAccepted();
   res.json(state);
 });
 

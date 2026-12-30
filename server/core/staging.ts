@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { chmodSync, mkdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { DATA_DIR, MAX_BYTES } from '../config.js';
 import { inside, resolveSafe } from './paths.js';
@@ -87,6 +87,39 @@ export function review(id: string, accept: boolean, seen: number, reason?: strin
     }
   }
   change.status = accept ? 'accepted' : 'rejected';
+  change.reviewedAt = Math.max(Date.now(), ...state.changes.map((item) => (item.reviewedAt ?? 0) + 1));
   change.reason = reason;
   save();
+}
+
+/** Reverts the most recently accepted change, but only if the file still matches its accepted version. */
+export function undoLastAccepted() {
+  const change = state.changes
+    .filter((item) => item.status === 'accepted')
+    .sort((a, b) => (b.reviewedAt ?? b.updatedAt) - (a.reviewedAt ?? a.updatedAt))[0];
+  if (!change) throw new Error('There is no accepted change to undo');
+  if (state.changes.some((item) => item.path === change.path && item.status === 'pending')) {
+    throw new Error('This file has a pending proposal. Review it before undoing the accepted change.');
+  }
+
+  const file = resolveSafe(change.path, true);
+  if (file !== change.path || readDisk(file) !== change.proposed) {
+    throw new Error('The file has changed since this action was accepted. Undo was cancelled to protect newer changes.');
+  }
+
+  if (change.base === null) {
+    rmSync(file);
+  } else {
+    mkdirSync(path.dirname(file), { recursive: true });
+    const tmp = `${file}.${change.id}.undo.tmp`;
+    writeFileSync(tmp, change.base, { flag: 'wx' });
+    if (existsSync(file)) chmodSync(tmp, statSync(file).mode);
+    renameSync(tmp, file);
+  }
+
+  change.status = 'undone';
+  change.reviewedAt = Date.now();
+  change.reason = 'Undone';
+  save();
+  return change;
 }

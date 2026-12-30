@@ -1,5 +1,6 @@
-import { ArrowDown01Icon, ArrowUp01Icon, Cancel01Icon, Delete02Icon, Tick02Icon } from '@hugeicons/core-free-icons';
+import { ArrowUp01Icon, Cancel01Icon, Delete02Icon, Tick02Icon } from '@hugeicons/core-free-icons';
 import { HugeiconsIcon } from '@hugeicons/react';
+import { Undo2 } from 'lucide-react';
 import { useState } from 'react';
 import type { Change, Root } from '../../../shared/types';
 import type { Run } from '../App';
@@ -23,7 +24,7 @@ const relativePath = (filePath: string, roots: Root[]) => {
 const kind = (c: Change) =>
   c.proposed === null ? ['Delete', 'bg-red-400/30 text-red-300']
   : c.base === null ? ['Create', 'bg-emerald-400/30 text-emerald-300']
-  : ['Edit', 'bg-sky-400/30 text-sky-300'];
+  : ['Edit', 'bg-indigo-400/30 text-indigo-300'];
 const Badge = ({ c }: { c: Change }) =>
   <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${kind(c)[1]}`}>{kind(c)[0]}</span>;
 
@@ -52,23 +53,35 @@ function Pending({ c, run }: { c: Change; run: Run }) {
   );
 }
 
-export function Changes({ changes, roots, run }: { changes: Change[]; roots: Root[]; run: Run }) {
+export function Changes({ changes, roots, run, onUndo, onClearHistory }: { changes: Change[]; roots: Root[]; run: Run; onUndo: () => void; onClearHistory: () => void }) {
   const open = changes.filter((c) => c.status === 'pending');
   const done = changes.filter((c) => c.status !== 'pending').reverse();
+  const lastAccepted = changes
+    .filter((c) => c.status === 'accepted')
+    .sort((a, b) => (b.reviewedAt ?? b.updatedAt) - (a.reviewedAt ?? a.updatedAt))[0];
 
   const acceptAll = () => {
     const items = open.map((c) => ({ id: c.id, seen: c.updatedAt }));
     if (confirm(`Accept all ${items.length} pending changes?`)) run('/accept-all', 'POST', { items });
   };
+  const undoLast = () => {
+    if (lastAccepted) {
+      onUndo();
+      run('/changes/undo-last', 'POST', undefined);
+    }
+  }
   const clear = () => {
-    if (confirm('Clear change history? Files and pending changes stay as they are.')) run('/changes', 'DELETE', undefined);
+    if (confirm('Clear change history? Files and pending changes stay as they are.')) {
+      onClearHistory();
+      run('/changes', 'DELETE', undefined);
+    }
   };
 
   return (
-    <section className="min-w-0 space-y-4">
+    <section className="h-full min-h-0 min-w-0 space-y-4 overflow-y-auto pr-1">
       <div className="flex items-center justify-between gap-3 border-b border-white/[0.3] pb-4">
         <div>
-          <p className="eyebrow mb-1">INBOX</p>
+          {/* <p className="eyebrow mb-1">INBOX</p> */}
           <h2 className="heading">Waiting for review <span className="ml-1 text-[#777]">({open.length})</span></h2>
         </div>
         {open.length > 0 && (
@@ -82,10 +95,13 @@ export function Changes({ changes, roots, run }: { changes: Change[]; roots: Roo
         <section className="mt-10 space-y-3">
           <div className="flex items-end justify-between gap-3 border-b border-white/[0.3] pb-3">
             <div>
-              <p className="eyebrow mb-1">ACTIVITY</p>
+              {/* <p className="eyebrow mb-1">ACTIVITY</p> */}
               <h2 className="heading text-base">History <span className="ml-1 text-[#999]">({done.length})</span></h2>
             </div>
-            <button className="!min-h-8 !px-3 !text-xs" onClick={clear}><HugeiconsIcon icon={Delete02Icon} size={15} />Clear history</button>
+            <div className="flex items-center gap-1">
+              {lastAccepted && <button className="!min-h-8 !border-0 !px-3 !text-xs hover:!border-0 focus-visible:!border-0" onClick={undoLast}><Undo2 size={15} />Undo</button>}
+              <button className="!min-h-8 !border-0 !px-3 !text-xs hover:!border-0 focus-visible:!border-0" onClick={clear}><HugeiconsIcon icon={Delete02Icon} size={15} />Clear</button>
+            </div>
           </div>
           <ul className="overflow-hidden">
             {done.map((c) => <History key={c.id} c={c} roots={roots} />)}
@@ -105,15 +121,17 @@ function History({ c, roots }: { c: Change; roots: Root[] }) {
       <div className="flex min-w-0 items-center gap-3 -px-4 py-1.5">
         <Badge c={c} />
         <span className="min-w-0 flex-1 truncate text-[13px] font-medium text-[#ededed]" title={c.path}>{name(c.path)} {!open && <span className="ml-2 text-[#777] text-xs">{relativePath(c.path, roots)}</span>}</span>
-        
+        <span className="shrink-0 text-[11px] tabular-nums text-[#888]" title={new Date(c.reviewedAt ?? c.updatedAt).toLocaleString()}>
+          {new Date(c.reviewedAt ?? c.updatedAt).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })}
+        </span>
         <span
-          className={`flex shrink-0 items-center justify-center ${c.status === 'accepted' ? 'text-emerald-300' : 'text-red-300'}`}
-          title={c.auto ? 'Auto-accepted' : c.status === 'accepted' ? 'Accepted' : 'Rejected'}
-          aria-label={c.auto ? 'Auto-accepted' : c.status === 'accepted' ? 'Accepted' : 'Rejected'}
+          className={`flex shrink-0 items-center justify-center ${c.status === 'accepted' ? 'text-emerald-300' : c.status === 'undone' ? 'text-amber-300' : 'text-red-300'}`}
+          title={c.status === 'undone' ? 'Undone' : c.auto ? 'Auto-accepted' : c.status === 'accepted' ? 'Accepted' : 'Rejected'}
+          aria-label={c.status === 'undone' ? 'Undone' : c.auto ? 'Auto-accepted' : c.status === 'accepted' ? 'Accepted' : 'Rejected'}
         >
           <HugeiconsIcon icon={c.status === 'accepted' ? Tick02Icon : Cancel01Icon} size={17} />
         </span>
-        <button className="shrink-0 !min-h-8 !px-3 !text-xs" aria-expanded={open} onClick={() => setOpen(!open)}>
+        <button className="shrink-0 !min-h-8 !border-0 !px-3 !text-xs hover:!border-0 focus-visible:!border-0" aria-expanded={open} onClick={() => setOpen(!open)}>
           {open ? 'Hide diff' : 'Show diff'}
         </button>
       </div>

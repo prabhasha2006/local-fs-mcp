@@ -6,7 +6,8 @@ export interface Change {
   path: string;
   base: string | null;      // file content when first proposed (null = new file)
   proposed: string | null;  // null = delete
-  status: 'pending' | 'accepted' | 'rejected';
+  status: 'pending' | 'accepted' | 'rejected' | 'undone';
+  reviewedAt?: number;
   reason?: string;
   auto?: boolean;
   updatedAt: number;
