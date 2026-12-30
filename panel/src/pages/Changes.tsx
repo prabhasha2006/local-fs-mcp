@@ -1,6 +1,6 @@
 import { ArrowUp01Icon, Cancel01Icon, Delete02Icon, Tick02Icon } from '@hugeicons/core-free-icons';
 import { HugeiconsIcon } from '@hugeicons/react';
-import { Undo2 } from 'lucide-react';
+import { Redo2, Undo2 } from 'lucide-react';
 import { useState } from 'react';
 import { diffLines } from 'diff';
 import type { Change, Command, Root } from '../../../shared/types';
@@ -72,7 +72,7 @@ function Pending({ c, run }: { c: Change; run: Run }) {
   );
 }
 
-export function Changes({ changes, commands, roots, run, onUndo, onClearHistory }: { changes: Change[]; commands: Command[]; roots: Root[]; run: Run; onUndo: () => void; onClearHistory: () => void }) {
+export function Changes({ changes, commands, roots, run, onUndo, onRedo, onClearHistory }: { changes: Change[]; commands: Command[]; roots: Root[]; run: Run; onUndo: () => void; onRedo: () => void; onClearHistory: () => void }) {
   const open = changes.filter((c) => c.status === 'pending');
   const done = changes.filter((c) => c.status !== 'pending');
   const asked = commands.filter((c) => c.status === 'pending');
@@ -83,6 +83,9 @@ export function Changes({ changes, commands, roots, run, onUndo, onClearHistory 
   ].sort((a, b) => b.time - a.time);
   const lastAccepted = changes
     .filter((c) => c.status === 'accepted')
+    .sort((a, b) => (b.reviewedAt ?? b.updatedAt) - (a.reviewedAt ?? a.updatedAt))[0];
+  const lastUndone = changes
+    .filter((c) => c.status === 'undone')
     .sort((a, b) => (b.reviewedAt ?? b.updatedAt) - (a.reviewedAt ?? a.updatedAt))[0];
 
   const acceptAll = () => {
@@ -95,6 +98,12 @@ export function Changes({ changes, commands, roots, run, onUndo, onClearHistory 
       run('/changes/undo-last', 'POST', undefined);
     }
   }
+  const redoLast = () => {
+    if (lastUndone) {
+      onRedo();
+      run('/changes/redo-last', 'POST', undefined);
+    }
+  };
   const clear = () => {
     if (confirm('Clear change history? Files and pending changes stay as they are.')) {
       onClearHistory();
@@ -126,6 +135,7 @@ export function Changes({ changes, commands, roots, run, onUndo, onClearHistory 
             </div>
             <div className="flex items-center gap-1">
               {lastAccepted && <button className="!min-h-8 !border-0 !px-3 !text-xs hover:!border-0 focus-visible:!border-0" onClick={undoLast}><Undo2 size={15} />Undo</button>}
+              {lastUndone && <button className="!min-h-8 !border-0 !px-3 !text-xs hover:!border-0 focus-visible:!border-0" onClick={redoLast}><Redo2 size={15} />Redo</button>}
               <button className="!min-h-8 !border-0 !px-3 !text-xs hover:!border-0 focus-visible:!border-0" onClick={clear}><HugeiconsIcon icon={Delete02Icon} size={15} />Clear</button>
             </div>
           </div>

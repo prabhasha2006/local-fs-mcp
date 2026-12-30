@@ -4,7 +4,7 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { regenerateToken, TOKEN } from '../config.js';
 import { reviewCommand, stop } from '../core/commands.js';
-import { review, undoLastAccepted } from '../core/staging.js';
+import { redoLastUndone, review, undoLastAccepted } from '../core/staging.js';
 import { save, state } from '../core/store.js';
 
 export const api = Router();
@@ -84,6 +84,11 @@ api.post('/accept-all', (req, res) => {
 /** Undo only the most recently accepted action, with a disk-content safety check. */
 api.post('/changes/undo-last', (_req, res) => {
   undoLastAccepted();
+  res.json(state);
+});
+
+api.post('/changes/redo-last', (_req, res) => {
+  redoLastUndone();
   res.json(state);
 });
 

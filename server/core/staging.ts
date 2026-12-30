@@ -92,6 +92,38 @@ export function review(id: string, accept: boolean, seen: number, reason?: strin
   save();
 }
 
+/** Reapplies the most recently undone change, but only if the file still matches its reverted version. */
+export function redoLastUndone() {
+  const change = state.changes
+    .filter((item) => item.status === 'undone')
+    .sort((a, b) => (b.reviewedAt ?? b.updatedAt) - (a.reviewedAt ?? a.updatedAt))[0];
+  if (!change) throw new Error('There is no undone change to redo');
+  if (state.changes.some((item) => item.path === change.path && item.status === 'pending')) {
+    throw new Error('This file has a pending proposal. Review it before redoing the accepted change.');
+  }
+
+  const file = resolveSafe(change.path, true);
+  if (file !== change.path || readDisk(file) !== change.base) {
+    throw new Error('The file has changed since this action was undone. Redo was cancelled to protect newer changes.');
+  }
+
+  if (change.proposed === null) {
+    if (existsSync(file)) rmSync(file);
+  } else {
+    mkdirSync(path.dirname(file), { recursive: true });
+    const tmp = `${file}.${change.id}.redo.tmp`;
+    writeFileSync(tmp, change.proposed, { flag: 'wx' });
+    if (existsSync(file)) chmodSync(tmp, statSync(file).mode);
+    renameSync(tmp, file);
+  }
+
+  change.status = 'accepted';
+  change.reviewedAt = Date.now();
+  change.reason = undefined;
+  save();
+  return change;
+}
+
 /** Reverts the most recently accepted change, but only if the file still matches its accepted version. */
 export function undoLastAccepted() {
   const change = state.changes
