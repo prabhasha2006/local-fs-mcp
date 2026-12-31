@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { AuthMode, Mode, Root } from '../../../shared/types';
 import type { Run } from '../App';
 import { api } from '../lib/api';
+import { Toggle } from '../components/Toggle';
 
 const name = (p: string) => p.split(/[/\\]/).filter(Boolean).pop() ?? p;
 
@@ -117,31 +118,15 @@ export function Folders({ roots, run, onError, auth }: { roots: Root[]; run: Run
             {auth !== 'none' && r.commands && (
               <div className="flex items-center justify-between gap-3">
                 <span className="text-sm text-[#aaa]">Auto-run commands</span>
-                <button
-                  type="button"
-                  role="switch"
-                  aria-checked={!!r.autoRun}
-                  aria-label="Auto-run commands"
-                  onClick={() => share(r.path, r.mode, r.autoAccept, undefined, undefined, !r.autoRun)}
-                  className={`relative !h-6 !min-h-0 !w-11 !shrink-0 !rounded-full !border-0 !p-0 transition-colors ${r.autoRun ? '!bg-indigo-500' : '!bg-white/15'}`}
-                >
-                  <span className={`absolute top-1 size-4 rounded-full bg-white shadow-sm transition-transform ${r.autoRun ? 'translate-x-2' : '-translate-x-2'}`} />
-                </button>
+                <Toggle checked={!!r.autoRun} label="Auto-run commands"
+                  onChange={() => share(r.path, r.mode, r.autoAccept, undefined, undefined, !r.autoRun)} />
               </div>
             )}
             {auth !== 'none' && r.autoRun && (
               <div className="flex items-center justify-between gap-3 pl-3">
                 <span className="text-sm text-[#aaa]">Only allowed commands</span>
-                <button
-                  type="button"
-                  role="switch"
-                  aria-checked={!!r.onlyAllowed}
-                  aria-label="Only allowed commands"
-                  onClick={() => run('/roots', 'PUT', { path: r.path, mode: r.mode, autoAccept: r.autoAccept, onlyAllowed: !r.onlyAllowed })}
-                  className={`relative !h-6 !min-h-0 !w-11 !shrink-0 !rounded-full !border-0 !p-0 transition-colors ${r.onlyAllowed ? '!bg-indigo-500' : '!bg-white/15'}`}
-                >
-                  <span className={`absolute top-1 size-4 rounded-full bg-white shadow-sm transition-transform ${r.onlyAllowed ? 'translate-x-2' : '-translate-x-2'}`} />
-                </button>
+                <Toggle checked={!!r.onlyAllowed} label="Only allowed commands"
+                  onChange={() => run('/roots', 'PUT', { path: r.path, mode: r.mode, autoAccept: r.autoAccept, onlyAllowed: !r.onlyAllowed })} />
               </div>
             )}
             {auth !== 'none' && r.autoRun && r.onlyAllowed && (
@@ -158,17 +143,9 @@ export function Folders({ roots, run, onError, auth }: { roots: Root[]; run: Run
             {auth !== 'none' && r.mode === 'propose' && (
               <div className="flex items-center justify-between gap-3">
                 <span className="text-sm text-[#aaa]">Auto-accept changes</span>
-                <button
-                  type="button"
-                  role="switch"
-                  aria-checked={!!r.autoAccept}
-                  aria-label="Auto-accept changes"
+                <Toggle checked={!!r.autoAccept} label="Auto-accept changes"
                   title={r.autoAccept ? 'Disable auto-accept' : 'Enable auto-accept'}
-                  onClick={() => share(r.path, r.mode, !r.autoAccept)}
-                  className={`relative !h-6 !min-h-0 !w-11 !shrink-0 !rounded-full !border-0 !p-0 transition-colors ${r.autoAccept ? '!bg-indigo-500' : '!bg-white/15'}`}
-                >
-                  <span className={`absolute top-1 size-4 rounded-full bg-white shadow-sm transition-transform ${r.autoAccept ? 'translate-x-2' : '-translate-x-2'}`} />
-                </button>
+                  onChange={() => share(r.path, r.mode, !r.autoAccept)} />
               </div>
             )}
             {auth !== 'none' && r.autoAccept && (

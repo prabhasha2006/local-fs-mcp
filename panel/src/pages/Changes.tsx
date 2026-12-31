@@ -7,6 +7,7 @@ import type { Change, Command, Root } from '../../../shared/types';
 import { CommandRow } from './Commands';
 import type { Run } from '../App';
 import { DiffView } from '../components/DiffView';
+import { Toggle } from '../components/Toggle';
 
 const name = (p: string) => p.split(/[/\\]/).pop();
 
@@ -151,6 +152,7 @@ export function Changes({ changes, commands, roots, run, onUndo, onRedo, onClear
 /** The diff is computed only while the row is open, so a long history stays fast. */
 function History({ c, roots }: { c: Change; roots: Root[] }) {
   const [open, setOpen] = useState(false);
+  const [fullCode, setFullCode] = useState(false);
 
   return (
     <li className={open ? 'bg-white/[0.035]' : 'transition-colors hover:bg-white/[0.025]'}>
@@ -177,12 +179,14 @@ function History({ c, roots }: { c: Change; roots: Root[] }) {
           <p className="mb-3 break-all text-xs leading-relaxed text-[#aaa]">
             <div className="flex items-end gap-3 break-all">
               <span className="text-[#777]">File</span> {c.path}
-              <span className="ml-auto"><span className="text-[#777]">View Full Code</span> TOGGLE (default OFF)</span>
+              <div className="ml-auto flex items-center gap-2 whitespace-nowrap text-[#999]">
+                <span>View full code</span>
+                <Toggle checked={fullCode} label="View full code" onChange={() => setFullCode((value) => !value)} />
+              </div>
             </div>
-            <span className="block mt-1"><span className="text-[#777]">Reason</span> Reason</span>
             {c.reason && <span className="block mt-1"><span className="text-[#777]">Reason</span> {c.reason}</span>}
           </p>
-          <DiffView before={c.base ?? ''} after={c.proposed ?? ''} />
+          <DiffView before={c.base ?? ''} after={c.proposed ?? ''} compact={!fullCode} />
         </div>
       )}
     </li>
