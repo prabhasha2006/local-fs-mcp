@@ -32,9 +32,9 @@ export function AuthControl({ mode, run, onError }: { mode: AuthMode; run: Run; 
           <HugeiconsIcon icon={Key01Icon} size={17} />
         </span>
         <select className="cursor-pointer h-9.5 min-w-[190px] bg-transparent border-0 pl-0" aria-label="Authentication" value={mode} onChange={(e) => change(e.target.value as AuthMode)}>
-          <option value="bearer">API key header (Claude)</option>
-          <option value="url">Secret URL (ChatGPT)</option>
           <option value="oauth">OAuth sign-in</option>
+          <option value="bearer">API key header</option>
+          <option value="url">Secret URL</option>
           {/* <option value="none">No auth (unsafe)</option> */}
         </select>
       </div>
