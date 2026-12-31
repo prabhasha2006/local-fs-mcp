@@ -19,7 +19,7 @@ export function CommandRow({ c, roots, run }: { c: Command; roots: Root[]; run: 
   return (
     <li className="py-1.5">
       <div className="grid min-w-0 grid-cols-[44px_minmax(0,1fr)_64px_68px_20px_100px] items-center gap-3">
-        <span className="w-11 shrink-0 rounded bg-amber-400/20 px-1 py-0.5 text-center text-xs font-medium text-amber-300">Cmd</span>
+        <span className={`w-11 shrink-0 rounded px-1 py-0.5 text-center text-xs font-medium ${c.shell === 'powershell' ? 'bg-sky-400/20 text-sky-300' : 'bg-amber-400/20 text-amber-300'}`}>{c.shell === 'powershell' ? 'PS' : 'Cmd'}</span>
         <span className="min-w-0 truncate font-mono text-[13px]" title={c.cwd}>
           {c.command} <span className="ml-2 text-xs text-[#777]">{where(c.cwd, roots)}</span>
         </span>

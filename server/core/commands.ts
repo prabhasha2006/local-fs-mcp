@@ -46,7 +46,7 @@ const rootOf = (dir: string) => state.roots
 
 /** Exact match on folder, command and npm script text, so an edited script asks again. */
 const sameAs = (item: Command) => (a: AllowedCommand) =>
-  a.cwd === item.cwd && a.command === item.command && a.script === item.script;
+  a.cwd === item.cwd && a.command === item.command && (a.shell ?? 'cmd') === (item.shell ?? 'cmd') && a.script === item.script;
 
 /** Runs a pending command and remembers it for this shared folder. */
 export function allowCommand(id: string) {
@@ -56,17 +56,17 @@ export function allowCommand(id: string) {
   if (!root.allowed?.some(sameAs(item))) {
     // Replaces an older entry whose script has since changed.
     root.allowed = [
-      ...(root.allowed ?? []).filter((a) => a.cwd !== item.cwd || a.command !== item.command),
-      { cwd: item.cwd, command: item.command, script: item.script },
+      ...(root.allowed ?? []).filter((a) => a.cwd !== item.cwd || a.command !== item.command || (a.shell ?? 'cmd') !== (item.shell ?? 'cmd')),
+      { cwd: item.cwd, command: item.command, shell: item.shell ?? 'cmd', script: item.script },
     ];
   }
   save();
 }
 
-export function request(cwd: string, command: string) {
+export function request(cwd: string, command: string, shell: 'cmd' | 'powershell' = 'cmd') {
   const full = allowed(cwd);
   const item: Command = {
-    id: randomUUID(), cwd: full, command, script: scriptOf(full, command),
+    id: randomUUID(), cwd: full, command, shell, script: scriptOf(full, command),
     status: 'pending', output: '', createdAt: Date.now(),
   };
   state.commands!.push(item);
@@ -109,8 +109,17 @@ export function reviewCommand(id: string, accept: boolean) {
   delete env.MCP_TOKEN;
   delete env.MCP_PORT;
   delete env.PANEL_PORT;
-  const child = spawn(item.command, {
-    cwd, env, shell: true, windowsHide: true,
+  const isPowerShell = (item.shell ?? 'cmd') === 'powershell';
+  const executable = isPowerShell
+    ? process.platform === 'win32'
+      ? path.join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe')
+      : 'pwsh'
+    : item.command;
+  const args = isPowerShell
+    ? ['-NoLogo', '-NoProfile', '-NonInteractive', '-EncodedCommand', Buffer.from(item.command, 'utf16le').toString('base64')]
+    : [];
+  const child = spawn(executable, args, {
+    cwd, env, shell: !isPowerShell, windowsHide: true,
     detached: process.platform !== 'win32', // own process group, so stop() reaches children
     stdio: ['ignore', 'pipe', 'pipe'],
   });

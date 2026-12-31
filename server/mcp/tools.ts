@@ -98,6 +98,8 @@ export function registerTools(server: McpServer) {
   };
   tool('run_command', 'Run a shell command in a shared folder, e.g. "npm run build". The user must approve it in the panel. Waits up to 45s and returns the output; if status is still pending or running, call command_status. It runs against files on disk, not pending proposals.',
     { cwd: file, command: z.string().trim().min(1).max(2000) }, (a) => result(request(a.cwd, a.command).id));
+  tool('run_powershell', 'Run a PowerShell command in a shared folder on Windows (or pwsh on other platforms). Uses the same approval, permissions, history and status system as run_command. The user must approve it unless folder auto-run rules permit it. Waits up to 45s; if still pending or running, call command_status.',
+    { cwd: file, command: z.string().trim().min(1).max(2000) }, (a) => result(request(a.cwd, a.command, 'powershell').id));
   tool('command_status', 'Wait up to 45s for a requested command, then return its status and recent output', { id: z.string() }, (a) => {
     allowed(find(a.id).cwd);
     return result(a.id);
