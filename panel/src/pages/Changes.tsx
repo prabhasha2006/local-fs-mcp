@@ -175,7 +175,11 @@ function History({ c, roots }: { c: Change; roots: Root[] }) {
       {open && (
         <div className="border-t border-white/[0.08] bg-[#0d0d0d] px-4 py-3">
           <p className="mb-3 break-all text-xs leading-relaxed text-[#aaa]">
-            <span className="text-[#777]">File</span> {c.path}
+            <div className="flex items-end gap-3 break-all">
+              <span className="text-[#777]">File</span> {c.path}
+              <span className="ml-auto"><span className="text-[#777]">View Full Code</span> TOGGLE (default OFF)</span>
+            </div>
+            <span className="block mt-1"><span className="text-[#777]">Reason</span> Reason</span>
             {c.reason && <span className="block mt-1"><span className="text-[#777]">Reason</span> {c.reason}</span>}
           </p>
           <DiffView before={c.base ?? ''} after={c.proposed ?? ''} />

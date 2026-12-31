@@ -67,6 +67,18 @@ function issue(res: Response, client: string) {
 
 const escape = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
+/** Inline icon: avoids loading a localhost resource from the consent page. */
+const icon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="48" height="48">
+  <path d="M 192 390 L 226 390 L 226 472 C 226 490 212 504 194 504 L 170 504 C 150 504 136 490 136 472 C 136 454 150 440 170 440 L 192 440 Z" fill="#FF5CD6" stroke="#E600A9" stroke-width="16" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M 304 390 L 338 390 L 338 472 C 338 490 324 504 306 504 L 282 504 C 262 504 248 490 248 472 C 248 454 262 440 282 440 L 304 440 Z" fill="#FF5CD6" stroke="#E600A9" stroke-width="16" stroke-linejoin="round" stroke-linecap="round" />
+  <rect x="16" y="48" width="442" height="300" rx="40" ry="40" fill="#5D68FF" stroke="#4C2EFF" stroke-width="16" stroke-linejoin="round" />
+  <rect x="136" y="8" width="264" height="240" rx="38" ry="38" fill="#88FFD1" stroke="#00769E" stroke-width="16" stroke-linejoin="round" />
+  <path d="M 16 192 C 16 170 34 152 56 152 L 264 152 C 288 152 300 142 314 130 C 326 120 336 114 358 114 L 456 114 C 478 114 496 132 496 154 L 496 364 C 496 386 478 404 456 404 L 56 404 C 34 404 16 386 16 364 Z" fill="#8096FF" stroke="#4C2EFF" stroke-width="16" stroke-linejoin="round" />
+  <circle cx="192" cy="272" r="13" fill="#4C2EFF" />
+  <circle cx="320" cy="272" r="13" fill="#4C2EFF" />
+  <line x1="226" y1="306" x2="286" y2="306" stroke="#4C2EFF" stroke-width="15" stroke-linecap="round" />
+</svg>`;
+
 /** Returns the client and the checked parameters, or null if the request cannot be trusted. */
 function authRequest(q: Record<string, unknown>) {
   const get = (k: string) => (typeof q[k] === 'string' ? (q[k] as string) : '');
@@ -86,18 +98,46 @@ function consent(res: Response, request: NonNullable<ReturnType<typeof authReque
   res.set({
     'Cache-Control': 'no-store',
     'X-Frame-Options': 'DENY',
-    'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'",
-  }).type('html').send(`<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width">
-<title>Connect to local-fs</title>
-<body style="font:16px system-ui;max-width:420px;margin:48px auto;padding:0 16px">
-<h1 style="font-size:22px">Connect to local-fs</h1>
-<p><b>${escape(request.client.name)}</b> wants to use your shared folders. It will send you back to <b>${escape(target.host || target.protocol)}</b>.</p>
-<p>Only continue if you started this connection.</p>
-<form method="post" action="/authorize">${hidden}
-<label>API key (copy it from the local panel)<br><input type="password" name="key" required autofocus style="width:100%;padding:8px;margin:6px 0 12px"></label>
-<p style="color:#b00">${escape(error)}</p>
-<button style="padding:8px 16px">Allow access</button>
-</form>`);
+    'Content-Security-Policy': `default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'`,
+  }).type('html').send(`<!doctype html>
+<html lang="en">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Connect to Local files MCP</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 16px;
+    background: #0b0b0b; color: #f5f5f5; font: 14px/1.5 Inter, system-ui, "Segoe UI", sans-serif; }
+  main { width: 100%; max-width: 400px; padding: 28px; background: #111; border: 1px solid #ffffff14; border-radius: 20px; }
+  img { display: block; object-fit: contain; margin-bottom: 16px; }
+  h1 { margin: 0 0 8px; font-size: 19px; letter-spacing: -0.02em; overflow-wrap: anywhere; }
+  p { margin: 0; color: #999; }
+  dl { margin: 20px 0; padding: 12px 14px; background: #ffffff0d; border-radius: 12px; }
+  dt { color: #858585; font-size: 12px; }
+  dd { margin: 2px 0 0; overflow-wrap: anywhere; }
+  label { display: block; margin-bottom: 6px; }
+  input, button { width: 100%; min-height: 42px; border-radius: 999px; font: inherit; }
+  input { padding: 8px 14px; background: #151515; color: #ededed; border: 1px solid #ffffff59; }
+  button { margin-top: 14px; border: 0; background: #fff; color: #111; font-weight: 600; cursor: pointer; }
+  button:hover { background: #ddd; }
+  input:focus-visible, button:focus-visible { outline: 2px solid #ffffffb3; outline-offset: 2px; }
+  .error { margin-top: 8px; color: #fca5a5; }
+  .note { margin-top: 14px; font-size: 12px; text-align: center; }
+</style>
+<main>
+  ${icon}
+  <h1>Allow ${escape(request.client.name)} to use your files?</h1>
+  <p>It gets the access you set for each shared folder in the local panel.</p>
+  <dl><dt>After you allow, you return to</dt><dd>${escape(target.host || target.protocol)}</dd></dl>
+  <form method="post" action="/authorize">${hidden}
+    <label for="key">API key</label>
+    <input id="key" type="password" name="key" required autofocus autocomplete="off" placeholder="Paste from the local panel">
+    ${error ? `<p class="error" role="alert">${escape(error)}</p>` : ''}
+    <button>Allow access</button>
+  </form>
+  <p class="note">Close this tab if you didn’t start this connection.</p>
+</main>
+</html>`);
 }
 
 export const oauth = express.Router();
