@@ -8,7 +8,7 @@ import { registerTools } from './tools.js';
 export function createMcpApp() {
   // A fresh server per request
   const handler = toNodeHandler(createMcpHandler(() => {
-    const server = new McpServer({ name: 'local-fs', version: '0.1.0' });
+    const server = new McpServer({ name: 'localpilot', version: '0.1.0' });
     registerTools(server);
     return server;
   }));
