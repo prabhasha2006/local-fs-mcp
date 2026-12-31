@@ -12,7 +12,7 @@ const onError: ErrorRequestHandler = (err, _req, res, _next) => {
 const panel = express();
 panel.use(localOnly);
 panel.use('/api', express.json(), api);
-panel.use(express.static(path.join(import.meta.dirname, 'panel/dist')));
+panel.use(express.static(path.resolve(process.cwd(), 'panel/dist')));
 panel.use(onError);
 
 panel.listen(PANEL_PORT, '127.0.0.1', () => console.log(`Panel: http://localhost:${PANEL_PORT}`));

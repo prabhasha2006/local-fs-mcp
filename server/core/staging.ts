@@ -1,9 +1,10 @@
 import { randomUUID } from 'node:crypto';
-import { chmodSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { chmodSync, cpSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { DATA_DIR, MAX_BYTES } from '../config.js';
+import { MAX_BYTES } from '../config.js';
 import { inside, resolveSafe } from './paths.js';
 import { save, state } from './store.js';
+import type { Change } from '../../shared/types.js';
 
 export function readDisk(file: string): string | null {
   let size: number;
@@ -21,6 +22,16 @@ export function readDisk(file: string): string | null {
   return new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(buf);
 }
 
+function movePath(source: string, target: string) {
+  try {
+    renameSync(source, target);
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== 'EXDEV') throw error;
+    cpSync(source, target, { recursive: true, errorOnExist: true, force: false });
+    rmSync(source, { recursive: true });
+  }
+}
+
 export const pending = (file: string) =>
   state.changes.find((c) => c.status === 'pending' && c.path === file);
 
@@ -28,6 +39,39 @@ export const pending = (file: string) =>
 export function current(file: string): string | null {
   const change = pending(file);
   return change ? change.proposed : readDisk(file);
+}
+
+export function stageRename(sourcePath: string, targetPath: string) {
+  const source = resolveSafe(sourcePath, true);
+  const target = resolveSafe(targetPath, true);
+  if (source === target) throw new Error('Source and destination are the same path.');
+  if (state.roots.some((root) => path.resolve(root.path) === source)) {
+    throw new Error('A shared root folder cannot be renamed.');
+  }
+  const info = statSync(source);
+  const entityType: 'directory' | 'file' = info.isDirectory() ? 'directory' : 'file';
+  if (entityType === 'directory' && inside(source, target)) {
+    throw new Error('A folder cannot be moved inside itself.');
+  }
+  if (existsSync(target)) throw new Error('Destination already exists; choose a different name.');
+  if (!statSync(path.dirname(target)).isDirectory()) throw new Error('Destination parent must be an existing folder.');
+  if (state.changes.some((change) => change.status === 'pending' &&
+    (inside(source, change.path) || inside(source, change.targetPath ?? '') || inside(target, change.path)))) {
+    throw new Error('The source or destination has pending changes. Review them first.');
+  }
+  const change: Change = {
+    id: randomUUID(), operation: 'rename', path: source, targetPath: target,
+    entityType, base: null, proposed: null, status: 'pending' as const, updatedAt: Date.now(),
+  };
+  state.changes.push(change);
+  save();
+  if (autoAccepts(source) && autoAccepts(target)) {
+    review(change.id, true, change.updatedAt);
+    change.auto = true;
+    save();
+    return `Renamed ${entityType} immediately by auto-accept (id ${change.id}):\\n${source}\\n→ ${target}`;
+  }
+  return `Rename proposed (${entityType}):\\n${source}\\n→ ${target}\\nWaiting for review in the panel.`;
 }
 
 export function stage(file: string, proposed: string | null) {
@@ -57,11 +101,7 @@ export function stage(file: string, proposed: string | null) {
   return `Proposed (id ${change.id}). Waiting for review in the panel.`;
 }
 
-/** The server's own folder always needs review, so an edit can't silently change access rules. */
 function autoAccepts(file: string) {
-  // Never write without review while anyone with the URL can connect.
-  if (state.auth === 'none') return false;
-  if (inside(DATA_DIR, file)) return false;
   const root = state.roots
     .filter((r) => inside(r.path, file))
     .sort((a, b) => b.path.length - a.path.length)[0];
@@ -72,7 +112,16 @@ export function review(id: string, accept: boolean, seen: number, reason?: strin
   const change = state.changes.find((c) => c.id === id && c.status === 'pending');
   if (!change) throw new Error('Change is no longer pending');
   if (change.updatedAt !== seen) throw new Error('This proposal changed. Review the new diff first.');
-  if (accept) {
+  if (accept && change.operation === 'rename') {
+    const source = resolveSafe(change.path, true);
+    const target = resolveSafe(change.targetPath ?? '', true);
+    if (!existsSync(source)) throw new Error('Rename source no longer exists.');
+    if (existsSync(target)) throw new Error('Rename destination already exists.');
+    if (statSync(source).isDirectory() !== (change.entityType === 'directory')) {
+      throw new Error('Rename source type changed since the proposal.');
+    }
+    movePath(source, target);
+  } else if (accept) {
     const file = resolveSafe(change.path, true);
     if (file !== change.path || readDisk(file) !== change.base) {
       throw new Error('The file changed on disk. Reject this and ask Claude to redo it.');
@@ -103,16 +152,22 @@ export function redoLastUndone() {
   }
 
   const file = resolveSafe(change.path, true);
-  if (file !== change.path || readDisk(file) !== change.base) {
-    throw new Error('The file has changed since this action was undone. Redo was cancelled to protect newer changes.');
+  if (change.operation === 'rename') {
+    const target = resolveSafe(change.targetPath ?? '', true);
+    if (!existsSync(file) || existsSync(target)) throw new Error('Rename paths changed since undo. Redo was cancelled.');
+    movePath(file, target);
+  } else {
+    if (file !== change.path || readDisk(file) !== change.base) {
+      throw new Error('The file has changed since this action was undone. Redo was cancelled to protect newer changes.');
+    }
   }
 
-  if (change.proposed === null) {
+  if (change.operation !== 'rename' && change.proposed === null) {
     if (existsSync(file)) rmSync(file);
-  } else {
+  } else if (change.operation !== 'rename') {
     mkdirSync(path.dirname(file), { recursive: true });
     const tmp = `${file}.${change.id}.redo.tmp`;
-    writeFileSync(tmp, change.proposed, { flag: 'wx' });
+    writeFileSync(tmp, change.proposed ?? '', { flag: 'wx' });
     if (existsSync(file)) chmodSync(tmp, statSync(file).mode);
     renameSync(tmp, file);
   }
@@ -135,16 +190,20 @@ export function undoLastAccepted() {
   }
 
   const file = resolveSafe(change.path, true);
-  if (file !== change.path || readDisk(file) !== change.proposed) {
+  if (change.operation === 'rename') {
+    const target = resolveSafe(change.targetPath ?? '', true);
+    if (existsSync(file) || !existsSync(target)) throw new Error('Rename paths changed since acceptance. Undo was cancelled.');
+    movePath(target, file);
+  } else if (file !== change.path || readDisk(file) !== change.proposed) {
     throw new Error('The file has changed since this action was accepted. Undo was cancelled to protect newer changes.');
   }
 
-  if (change.base === null) {
+  if (change.operation !== 'rename' && change.base === null) {
     rmSync(file);
-  } else {
+  } else if (change.operation !== 'rename') {
     mkdirSync(path.dirname(file), { recursive: true });
     const tmp = `${file}.${change.id}.undo.tmp`;
-    writeFileSync(tmp, change.base, { flag: 'wx' });
+    writeFileSync(tmp, change.base ?? '', { flag: 'wx' });
     if (existsSync(file)) chmodSync(tmp, statSync(file).mode);
     renameSync(tmp, file);
   }

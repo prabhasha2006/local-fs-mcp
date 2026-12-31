@@ -19,6 +19,9 @@ export interface Command {
 }
 export interface Change {
   id: string;
+  operation?: 'rename';
+  targetPath?: string;
+  entityType?: 'file' | 'directory';
   path: string;
   base: string | null;      // file content when first proposed (null = new file)
   proposed: string | null;  // null = delete

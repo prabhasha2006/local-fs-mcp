@@ -108,13 +108,13 @@ export function App() {
             >
               <HugeiconsIcon icon={muted ? VolumeMute02Icon : VolumeHighIcon} size={18} />
             </button>
-            <AuthControl mode={state.auth ?? 'bearer'} run={run} onError={fail} />
+            <AuthControl mode={state.auth ?? 'oauth'} run={run} onError={fail} />
           </div>
         </div>
       </header>
       <main className="mx-auto grid min-h-0 w-full max-w-[1440px] flex-1 items-stretch gap-6 overflow-hidden py-5 lg:grid-cols-[280px_minmax(0,1fr)] lg:gap-10">
         {error && <p role="alert" className="rounded-lg border border-red-400/20 bg-red-400/[0.07] p-3 text-sm text-red-200 lg:col-span-2">{error}</p>}
-        <Folders roots={state.roots} run={run} onError={fail} auth={state.auth ?? 'bearer'} />
+        <Folders roots={state.roots} run={run} onError={fail} auth={state.auth ?? 'oauth'} />
         <Changes changes={state.changes} commands={state.commands ?? []} roots={state.roots} run={run} onUndo={() => playSound('rejected.mp3')} onRedo={() => playSound('accepted.mp3')} onClearHistory={() => playSound('rejected.mp3')} />
       </main>
     </div>

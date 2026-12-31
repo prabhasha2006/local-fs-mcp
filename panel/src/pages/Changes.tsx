@@ -1,6 +1,6 @@
 import { ArrowUp01Icon, Cancel01Icon, Delete02Icon, Tick02Icon } from '@hugeicons/core-free-icons';
 import { HugeiconsIcon } from '@hugeicons/react';
-import { Redo2, Undo2 } from 'lucide-react';
+import { ArrowRight, Redo2, Undo2 } from 'lucide-react';
 import { useState } from 'react';
 import { diffLines } from 'diff';
 import type { Change, Command, Root } from '../../../shared/types';
@@ -25,7 +25,8 @@ const relativePath = (filePath: string, roots: Root[]) => {
   : c.base === null ? ['Create', 'border border-emerald-400/30 bg-emerald-400/10 text-emerald-200']
   : ['Edit', 'border border-sky-400/30 bg-sky-400/10 text-sky-200']; */
 const kind = (c: Change) =>
-  c.proposed === null ? ['Delete', 'bg-red-400/30 text-red-300']
+  c.operation === 'rename' ? ['Edit', 'bg-indigo-400/30 text-indigo-300']
+    : c.proposed === null ? ['Delete', 'bg-red-400/30 text-red-300']
     : c.base === null ? ['Create', 'bg-emerald-400/30 text-emerald-300']
       : ['Edit', 'bg-indigo-400/30 text-indigo-300'];
 const Badge = ({ c }: { c: Change }) =>
@@ -55,14 +56,21 @@ function Pending({ c, run }: { c: Change; run: Run }) {
       <header className="flex items-start gap-3 p-3">
         <Badge c={c} />
         <div className="min-w-0">
-          <h3 className="font-medium">{name(c.path)}</h3>
+          <h3 className="font-medium">{c.operation === 'rename' ? <span className="inline-flex min-w-0 items-center gap-1"><span className="truncate">{name(c.path)}</span><ArrowRight size={13} className="shrink-0 text-[#888]" /><span className="truncate">{name(c.targetPath ?? '')}</span></span> : name(c.path)}</h3>
           <p className="muted break-all text-xs">{c.path}</p>
         </div>
         <div className="ml-auto flex items-center gap-1 pr-1">
           <DiffSummary c={c} />
         </div>
       </header>
-      <DiffView before={c.base ?? ''} after={c.proposed ?? ''} />
+      {c.operation === 'rename' ? (
+        <div className="space-y-2 border-t border-white/[0.08] bg-[#0d0d0d] px-4 py-4 text-sm">
+          <p className="text-[#999]">Rename {c.entityType === 'directory' ? 'folder' : 'file'}</p>
+          <p className="break-all text-[#ddd]">{c.path}</p>
+          <p className="text-[#777]">to</p>
+          <p className="break-all text-violet-200">{c.targetPath}</p>
+        </div>
+      ) : <DiffView before={c.base ?? ''} after={c.proposed ?? ''} />}
       <footer className="flex flex-wrap gap-2 p-3">
         <input className="min-w-40 flex-1 border-none" aria-label="Reason for rejecting" placeholder="Reason for rejecting (optional)"
           value={reason} onChange={(e) => setReason(e.target.value)} />
@@ -158,8 +166,8 @@ function History({ c, roots }: { c: Change; roots: Root[] }) {
     <li className={open ? 'bg-white/[0.035]' : 'transition-colors hover:bg-white/[0.025]'}>
       <div className="grid min-w-0 grid-cols-[44px_minmax(0,1fr)_64px_68px_20px_100px] items-center gap-3 py-1.5">
         <Badge c={c} />
-        <span className="min-w-0 truncate text-[13px] font-medium text-[#ededed]" title={c.path}>{name(c.path)} {!open && <span className="ml-2 text-xs text-[#777]">{relativePath(c.path, roots)}</span>}</span>
-        <div className="flex w-16 justify-end"><DiffSummary c={c} /></div>
+        <span className="min-w-0 truncate text-[13px] font-medium text-[#ededed]" title={c.path}>{c.operation === 'rename' ? <span className="inline-flex min-w-0 items-center gap-1"><span className="truncate">{name(c.path)}</span><ArrowRight size={13} className="shrink-0 text-[#888]" /><span className="truncate">{name(c.targetPath ?? '')}</span></span> : name(c.path)} {!open && <span className="ml-2 text-xs text-[#777]">{relativePath(c.path, roots)}</span>}</span>
+        <div className="flex w-16 justify-end">{c.operation === 'rename' ? <span className="text-[11px] text-violet-300">{c.entityType}</span> : <DiffSummary c={c} />}</div>
         <span className="w-[68px] text-right text-[11px] tabular-nums text-[#888]" title={new Date(c.reviewedAt ?? c.updatedAt).toLocaleString()}>
           {new Date(c.reviewedAt ?? c.updatedAt).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })}
         </span>
@@ -171,7 +179,7 @@ function History({ c, roots }: { c: Change; roots: Root[] }) {
           <HugeiconsIcon icon={c.status === 'accepted' ? Tick02Icon : Cancel01Icon} size={17} />
         </span>
         <button className="w-[100px] shrink-0 !min-h-8 !border-0 !px-2 !text-xs hover:!border-0 focus-visible:!border-0" aria-expanded={open} onClick={() => setOpen(!open)}>
-          {open ? 'Hide diff' : 'Show diff'}
+          {open ? 'Hide details' : c.operation === 'rename' ? 'Show details' : 'Show diff'}
         </button>
       </div>
       {open && (
@@ -186,7 +194,13 @@ function History({ c, roots }: { c: Change; roots: Root[] }) {
             </div>
             {c.reason && <span className="block mt-1"><span className="text-[#777]">Reason</span> {c.reason}</span>}
           </p>
-          <DiffView before={c.base ?? ''} after={c.proposed ?? ''} compact={!fullCode} />
+          {c.operation === 'rename' ? (
+            <div className="space-y-2 break-all text-xs text-[#bbb]">
+              <p><span className="text-[#777]">From</span> {c.path}</p>
+              <p><span className="text-[#777]">To</span> {c.targetPath}</p>
+              <p className="text-violet-300">{c.entityType === 'directory' ? 'Folder and all its contents' : 'File contents unchanged'}</p>
+            </div>
+          ) : <DiffView before={c.base ?? ''} after={c.proposed ?? ''} compact={!fullCode} />}
         </div>
       )}
     </li>

@@ -4,7 +4,7 @@ import type { McpServer } from '@modelcontextprotocol/server';
 import { z } from 'zod';
 import { allowed, find, request, stop, wait } from '../core/commands.js';
 import { inside, resolveSafe } from '../core/paths.js';
-import { current, stage } from '../core/staging.js';
+import { current, stage, stageRename } from '../core/staging.js';
 import { save, state } from '../core/store.js';
 
 const SKIP = new Set(['node_modules', 'dist', 'build', '.next']);
@@ -91,6 +91,8 @@ export function registerTools(server: McpServer) {
     read(p);
     return stage(p, null);
   });
+  tool('rename_file', 'Rename or move a file or folder within shared folders. Works with binary files and folder contents. Requires Write permission on source and destination folders. Changes are proposed for review unless auto-accept is enabled for both locations.',
+    { path: file, new_path: file }, (a) => stageRename(a.path, a.new_path));
   const result = async (id: string) => {
     const c = await wait(id);
     allowed(c.cwd);

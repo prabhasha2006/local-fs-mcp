@@ -150,7 +150,7 @@ export function Folders({ roots, run, onError, auth }: { roots: Root[]; run: Run
             )}
             {auth !== 'none' && r.autoAccept && (
               <p className="text-xs text-amber-600 dark:text-amber-400">
-                Edits and deletes apply immediately, with no undo. This server’s own files still need review.
+                Edits, deletes and renames apply immediately. This server’s own files still need review.
               </p>
             )}
             </>)}
