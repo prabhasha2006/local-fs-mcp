@@ -91,9 +91,9 @@ export function App() {
       <header className="shrink-0 border-b border-white/[0.08] bg-[#0b0b0b] py-3">
         <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-3">
-            <div className="flex size-10 items-center justify-center"><img src="/icon.svg" alt="Local files" className="size-10 object-contain" /></div>
+            <div className="flex size-10 items-center justify-center"><img src="/icon.svg" alt="Local Pilot" className="size-10 object-contain" /></div>
             <div>
-              <h1 className="text-[15px] font-semibold tracking-[-0.03em] text-white">Local files MCP</h1>
+              <h1 className="text-[15px] font-semibold tracking-[-0.03em] text-white">Local Pilot</h1>
               <p className="mt-0.2 text-xs text-[#777]">{waiting ? `${waiting} changes need your review` : 'Share folders across tools'}</p>
             </div>
           </div>

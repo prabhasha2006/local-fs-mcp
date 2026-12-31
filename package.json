@@ -1,5 +1,5 @@
 {
-  "name": "local-fs-mcp",
+  "name": "localpilot",
   "private": true,
   "type": "module",
   "engines": { "node": ">=22" },
