@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { stripVTControlCharacters } from 'node:util';
-import type { Command } from '../../shared/types.js';
+import type { AllowedCommand, Command } from '../../shared/types.js';
 import { inside, resolveSafe } from './paths.js';
 import { save, state } from './store.js';
 
@@ -40,6 +40,29 @@ function scriptOf(cwd: string, command: string) {
   }
 }
 
+const rootOf = (dir: string) => state.roots
+  .filter((r) => inside(r.path, dir))
+  .sort((a, b) => b.path.length - a.path.length)[0];
+
+/** Exact match on folder, command and npm script text, so an edited script asks again. */
+const sameAs = (item: Command) => (a: AllowedCommand) =>
+  a.cwd === item.cwd && a.command === item.command && a.script === item.script;
+
+/** Runs a pending command and remembers it for this shared folder. */
+export function allowCommand(id: string) {
+  const item = find(id);
+  reviewCommand(id, true);
+  const root = rootOf(item.cwd);
+  if (!root.allowed?.some(sameAs(item))) {
+    // Replaces an older entry whose script has since changed.
+    root.allowed = [
+      ...(root.allowed ?? []).filter((a) => a.cwd !== item.cwd || a.command !== item.command),
+      { cwd: item.cwd, command: item.command, script: item.script },
+    ];
+  }
+  save();
+}
+
 export function request(cwd: string, command: string) {
   const full = allowed(cwd);
   const item: Command = {
@@ -48,10 +71,8 @@ export function request(cwd: string, command: string) {
   };
   state.commands!.push(item);
   save();
-  const root = state.roots
-    .filter((r) => inside(r.path, full))
-    .sort((a, b) => b.path.length - a.path.length)[0];
-  if (root?.autoRun) reviewCommand(item.id, true);
+  const root = rootOf(full);
+  if (root?.autoRun && (!root.onlyAllowed || root.allowed?.some(sameAs(item)))) reviewCommand(item.id, true);
   return item;
 }
 

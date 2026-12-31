@@ -14,6 +14,8 @@ const color = { pending: 'text-amber-300', running: 'text-sky-300', done: 'text-
 export function CommandRow({ c, roots, run }: { c: Command; roots: Root[]; run: Run }) {
   const [open, setOpen] = useState(false);
   const pending = c.status === 'pending';
+  const root = roots.filter((r) => c.cwd.startsWith(r.path)).sort((a, b) => b.path.length - a.path.length)[0];
+  const canRemember = !!root?.autoRun && !!root.onlyAllowed;
   return (
     <li className="py-1.5">
       <div className="grid min-w-0 grid-cols-[44px_minmax(0,1fr)_64px_68px_20px_100px] items-center gap-3">
@@ -47,6 +49,9 @@ export function CommandRow({ c, roots, run }: { c: Command; roots: Root[]; run: 
           <pre className="max-h-40 overflow-auto whitespace-pre-wrap break-all text-xs">{c.command}{c.script && `\n\n${c.script}`}</pre>
           <div className="flex justify-end gap-2">
             <button onClick={() => run(`/commands/${c.id}`, 'POST', { accept: false })}>Reject</button>
+            {canRemember && (
+              <button onClick={() => run(`/commands/${c.id}`, 'POST', { accept: true, remember: true })}>Allow this command</button>
+            )}
             <button className="primary" onClick={() => run(`/commands/${c.id}`, 'POST', { accept: true })}>Run</button>
           </div>
         </div>

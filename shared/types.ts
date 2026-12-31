@@ -1,6 +1,11 @@
 export type Mode = 'read' | 'propose';
-export type AuthMode = 'bearer' | 'url' | 'none';
-export interface Root { path: string; mode: Mode; read?: boolean; autoAccept?: boolean; commands?: boolean; autoRun?: boolean }
+export type AuthMode = 'bearer' | 'url' | 'oauth' | 'none';
+export interface AllowedCommand { cwd: string; command: string; script?: string }
+export interface Root {
+  path: string; mode: Mode; read?: boolean; autoAccept?: boolean; commands?: boolean; autoRun?: boolean;
+  onlyAllowed?: boolean;         // auto-run only what is in `allowed`
+  allowed?: AllowedCommand[];
+}
 export interface Command {
   id: string;
   cwd: string;

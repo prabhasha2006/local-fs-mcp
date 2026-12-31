@@ -3,7 +3,7 @@ import path from 'node:path';
 import { Router } from 'express';
 import { z } from 'zod';
 import { regenerateToken, TOKEN } from '../config.js';
-import { reviewCommand, stop } from '../core/commands.js';
+import { allowCommand, reviewCommand, stop } from '../core/commands.js';
 import { redoLastUndone, review, undoLastAccepted } from '../core/staging.js';
 import { save, state } from '../core/store.js';
 
@@ -39,6 +39,7 @@ api.put('/roots', (req, res) => {
   const body = z.object({
     path: z.string().min(1), mode: z.enum(['read', 'propose']), autoAccept: z.boolean().optional(),
     commands: z.boolean().optional(), read: z.boolean().optional(), autoRun: z.boolean().optional(),
+    onlyAllowed: z.boolean().optional(),
   }).parse(req.body);
   if (!path.isAbsolute(body.path)) throw new Error('Use an absolute path');
   const full = realpathSync(body.path);
@@ -46,7 +47,9 @@ api.put('/roots', (req, res) => {
   const commands = body.commands ?? state.roots.find((r) => r.path === full)?.commands ?? false;
   const read = body.read ?? state.roots.find((r) => r.path === full)?.read ?? true;
   const autoRun = commands && (body.autoRun ?? state.roots.find((r) => r.path === full)?.autoRun ?? false);
-  const updated = { path: full, mode: body.mode, read, autoRun, autoAccept: body.mode === 'propose' && body.autoAccept === true, commands };
+  const existing = state.roots.find((r) => r.path === full);
+  const onlyAllowed = body.onlyAllowed ?? existing?.onlyAllowed ?? false;
+  const updated = { path: full, mode: body.mode, read, autoRun, onlyAllowed, allowed: existing?.allowed, autoAccept: body.mode === 'propose' && body.autoAccept === true, commands };
   const existingIndex = state.roots.findIndex((r) => r.path === full);
   if (existingIndex === -1) {
     state.roots = [...state.roots, updated];
@@ -64,7 +67,7 @@ api.delete('/roots', (req, res) => {
 });
 
 api.put('/auth', (req, res) => {
-  state.auth = z.object({ mode: z.enum(['bearer', 'url', 'none']) }).parse(req.body).mode;
+  state.auth = z.object({ mode: z.enum(['bearer', 'url', 'oauth', 'none']) }).parse(req.body).mode;
   save();
   res.json(state);
 });
@@ -100,9 +103,18 @@ api.delete('/changes', (_req, res) => {
   res.json(state);
 });
 
+api.delete('/allowed', (req, res) => {
+  const body = z.object({ root: z.string(), cwd: z.string(), command: z.string() }).parse(req.body);
+  const root = state.roots.find((r) => r.path === body.root);
+  if (root) root.allowed = root.allowed?.filter((a) => a.cwd !== body.cwd || a.command !== body.command);
+  save();
+  res.json(state);
+});
+
 api.post('/commands/:id', (req, res) => {
-  const { accept } = z.object({ accept: z.boolean() }).parse(req.body);
-  reviewCommand(String(req.params.id), accept);
+  const { accept, remember } = z.object({ accept: z.boolean(), remember: z.boolean().optional() }).parse(req.body);
+  if (accept && remember) allowCommand(String(req.params.id));
+  else reviewCommand(String(req.params.id), accept);
   res.json(state);
 });
 
