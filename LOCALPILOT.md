@@ -50,7 +50,7 @@ The client starts:
 - MCP: `127.0.0.1:8790` by default.
 - Optional connection to LocalPilot Server relay.
 
-Environment variables can override `MCP_PORT`, `PANEL_PORT`, `MCP_TOKEN` and `RELAY_URL`. The private runtime directory is `.data/` under the client working directory. Never commit or expose its contents.
+Environment variables can override `MCP_PORT`, `PANEL_PORT`, `MCP_TOKEN`, `RELAY_URL` and `LOCALPILOT_DATA_DIR`. The private runtime directory is `.data/` under the client working directory for a normal launch. When `LOCALPILOT_DESKTOP=1`, it defaults to `%LOCALAPPDATA%/LocalPilot/data` on Windows (or the equivalent `LOCALAPPDATA`-based path). `LOCALPILOT_DATA_DIR` overrides either default. Never commit or expose runtime contents.
 
 **Expose only the MCP port (8790) through a tunnel. Never expose the panel port (8788).** The panel is protected by local-only middleware.
 
@@ -163,6 +163,20 @@ When an AI client signs in:
 5. If allowed, the OAuth flow can issue a token for that account/link.
 
 Regenerating the link invalidates the old link and signs out connected AI clients. Relay requests still execute locally through the same MCP tools and local permission checks. Never assume the hosted server is a substitute for local authorization.
+
+#### Device identity and account-link recovery
+
+- The PC stores its Ed25519 private key and assigned link code in the private runtime file `relay.json`. The private key must remain on that PC and must not be copied into logs, source control or support messages.
+- Normal device registration is idempotent: when the server recognizes the device hash and the same public key, it returns the existing link code instead of rotating it.
+- A matching machine/device hash is not enough to replace a signing key. If the server has a device record but the client has lost or replaced its private key, registration fails rather than silently taking over the existing account. Restore the original LocalPilot data (including `relay.json`) to recover that identity.
+- A new link is a separate, explicit operation. It rotates only the account link code; it does not create a second account. The old link and grants associated with it become invalid.
+- For the Windows desktop app (`LOCALPILOT_DESKTOP=1`), runtime data defaults to `%LOCALAPPDATA%\\LocalPilot\\data`. On first desktop launch, if that location has no `relay.json` and the legacy working-directory `.data/relay.json` exists, the client copies it to the desktop data directory. This preserves the existing signing identity when migrating from a browser-launched client. Do not delete either data directory until the app has successfully reconnected.
+
+#### Relay controls in the panel
+
+- **Reconnect** calls the local `POST /relay/reconnect` endpoint. It restarts the cloud WebSocket connection while keeping the current account and link code. The button shows a spinner and “Reconnecting…” while the request is in progress, is disabled during that request, and reports an error if the request fails.
+- **New Link** calls `POST /relay/link`. It first asks for confirmation because the old link stops working and AI clients signed in through it are signed out. While the request is in progress, the button shows a spinner and “Creating…”, is disabled, and reports an error if link creation fails.
+- These actions are separate: reconnect does not rotate the link; New Link does.
 
 The current protocol is version 1 with a 2 MB message limit. The client defaults to `https://localpilot.evelocore.com` unless `RELAY_URL` is set.
 

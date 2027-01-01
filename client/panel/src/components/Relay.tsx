@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { X, Cloud } from 'lucide-react';
+import { X, Cloud, LoaderCircle } from 'lucide-react';
 import Swal from 'sweetalert2';
 import type { RelayStatus } from '../../../shared/types';
 import type { Run } from '../App';
@@ -8,6 +8,30 @@ import { api } from '../lib/api';
 /** The LocalPilot Server tab of the connection popup. */
 export function RelayOption({ relay, run }: { relay: RelayStatus; run: Run }) {
   const [copied, setCopied] = useState(false);
+  const [creatingLink, setCreatingLink] = useState(false);
+  const [reconnecting, setReconnecting] = useState(false);
+  const reconnect = async () => {
+    if (reconnecting) return;
+    setReconnecting(true);
+    try {
+      await api<RelayStatus>('/relay/reconnect', 'POST', {});
+    } catch (error) {
+      void Swal.fire({ icon: 'error', title: 'Could not reconnect', text: error instanceof Error ? error.message : 'Please try again.', background: '#151515', color: '#fff' });
+    } finally {
+      setReconnecting(false);
+    }
+  };
+  const createLink = async () => {
+    if (creatingLink) return;
+    setCreatingLink(true);
+    try {
+      await api<RelayStatus>('/relay/link', 'POST', {});
+    } catch (error) {
+      void Swal.fire({ icon: 'error', title: 'Could not create link', text: error instanceof Error ? error.message : 'Please try again.', background: '#151515', color: '#fff' });
+    } finally {
+      setCreatingLink(false);
+    }
+  };
   const copyUrl = async () => {
     try {
       await navigator.clipboard.writeText(relay.url ?? '');
@@ -28,8 +52,9 @@ export function RelayOption({ relay, run }: { relay: RelayStatus; run: Run }) {
           <span className={`flex items-center gap-2 ${relay.banned ? 'text-red-400' : relay.online ? 'text-emerald-400' : 'text-white'}`}><Cloud size={18} strokeWidth={2.25} /> <b>{status}</b></span>
         </span>
         {relay.enabled && !relay.online && (
-          <button type="button" className="secondary" onClick={() => run('/relay/reconnect', 'POST', {})}>
-            Reconnect
+          <button type="button" className="secondary" disabled={reconnecting} onClick={() => void reconnect()}>
+            {reconnecting && <LoaderCircle size={15} className="animate-spin" />}
+            {reconnecting ? 'Reconnecting…' : 'Reconnect'}
           </button>
         )}
       </div>
@@ -44,13 +69,15 @@ export function RelayOption({ relay, run }: { relay: RelayStatus; run: Run }) {
             <button
               type="button"
               className="secondary"
+              disabled={creatingLink}
               onClick={() => {
                 if (confirm('Make a new link? The old link stops working and all AI clients using it are signed out.')) {
-                  run('/relay/link', 'POST', {});
+                  void createLink();
                 }
               }}
             >
-              New Link
+              {creatingLink && <LoaderCircle size={15} className="animate-spin" />}
+              {creatingLink ? 'Creating…' : 'New Link'}
             </button>
             <button type="button" className="secondary ml-auto" onClick={copyUrl}>
               {copied ? 'Copied' : 'Copy URL'}
