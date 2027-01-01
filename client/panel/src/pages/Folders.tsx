@@ -60,6 +60,16 @@ export function Folders({ roots, run, onError, auth }: { roots: Root[]; run: Run
   const share = (path: string, mode: Mode, autoAccept = false, commands?: boolean, read?: boolean, autoRun?: boolean) =>
     run('/roots', 'PUT', { path, mode, autoAccept, commands, read, autoRun });
 
+  const clearDirLetterByLetter = () => {
+    let remaining = dir;
+    const eraseNext = () => {
+      remaining = remaining.slice(0, -1);
+      setDir(remaining);
+      if (remaining.length) window.setTimeout(eraseNext, 35);
+    };
+    if (remaining) window.setTimeout(eraseNext, 35);
+  };
+
   return (
     <aside className="flex h-full min-h-0 flex-col overflow-hidden">
       <div className="flex shrink-0 items-center justify-between border-b border-white/[0.30] pb-3">
@@ -162,7 +172,7 @@ export function Folders({ roots, run, onError, auth }: { roots: Root[]; run: Run
         <input className="w-full rounded-none rounded-t-2xl border-0 shadow-lg bg-white/10" aria-label="Folder path" placeholder="Paste a folder path" value={dir}
           onChange={(e) => setDir(e.target.value)} />
         <div className="flex gap-0">
-          <button className="primary rounded-none rounded-bl-2xl flex-1" disabled={!dir.trim()} onClick={() => { beforeShare.current = roots.map((r) => r.path); share(dir, 'read'); }}>Share read only</button>
+          <button className="primary rounded-none rounded-bl-2xl flex-1" disabled={!dir.trim()} onClick={() => { beforeShare.current = roots.map((r) => r.path); share(dir, 'read'); clearDirLetterByLetter(); }}>Share read only</button>
           <button className="secondary rounded-none rounded-br-2xl flex-1" onClick={browse}>Browse</button>
         </div>
       </div>
