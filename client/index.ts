@@ -1,3 +1,4 @@
+import { spawn } from 'node:child_process';
 import path from 'node:path';
 import express, { type ErrorRequestHandler } from 'express';
 import { api } from './server/api/routes.js';
@@ -16,7 +17,23 @@ panel.use('/api', express.json(), api);
 panel.use(express.static(path.resolve(process.cwd(), 'panel/dist')));
 panel.use(onError);
 
-panel.listen(PANEL_PORT, '127.0.0.1', () => console.log(`Panel: http://localhost:${PANEL_PORT}`));
+function openPanel() {
+  const url = `http://localhost:${PANEL_PORT}/`;
+  const [command, args] = process.platform === 'win32'
+    ? ['cmd.exe', ['/c', 'start', '', url]]
+    : process.platform === 'darwin'
+      ? ['open', [url]]
+      : ['xdg-open', [url]];
+
+  const browser = spawn(command, args, { detached: true, stdio: 'ignore' });
+  browser.on('error', (error) => console.warn('Could not open the LocalPilot panel:', error.message));
+  browser.unref();
+}
+
+panel.listen(PANEL_PORT, '127.0.0.1', () => {
+  console.log(`Panel: http://localhost:${PANEL_PORT}`);
+  openPanel();
+});
 createMcpApp().listen(MCP_PORT, '127.0.0.1', () => {
   console.log(`MCP:   http://localhost:${MCP_PORT}/mcp (tunnel only this port)`);
   console.log('Auth mode and API key: see the panel.');
