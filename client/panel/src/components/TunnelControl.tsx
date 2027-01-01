@@ -91,7 +91,7 @@ export function TunnelControl({ url, mode, run, onError, relay, runRelay }: Prop
         Tunnel
         {relay?.enabled && relay.online && <span className="rounded-full border border-emerald-400/20 bg-emerald-400/10 px-2 py-0.5 text-[10px] font-medium text-emerald-300 transition-colors group-hover:border-emerald-400 group-hover:bg-emerald-400 group-hover:text-emerald-950">{relay.planLevel === 2 ? 'Pro Plan' : relay.planLevel === 3 ? 'Business Plan' : 'Free Plan'}</span>}
       </button>
-      {(url || relayUrl) && <button type="button" className="secondary" onClick={copy}>{copied ? 'Copied' : 'Copy URL'}</button>}
+      {relay?.enabled && relay.online && <button type="button" className="secondary" onClick={copy}>{copied ? 'Copied' : 'Copy URL'}</button>}
       {open && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4" onClick={() => setOpen(false)}>
           <div
