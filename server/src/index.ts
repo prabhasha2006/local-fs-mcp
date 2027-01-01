@@ -61,7 +61,8 @@ app.post('/api/device', express.json({ limit: '4kb' }), (req, res) => {
     const { code, isNew } = register(publicKey, deviceHash, regenerateLink === true);
     if (isNew) created.set(key, count + 1); // the cap is on new accounts, not new links
     res.json({ code });
-  } catch {
+  } catch (error) {
+    console.error('[Registration] Failed:', error);
     res.status(400).json({ error: 'Registration failed' });
   }
 });

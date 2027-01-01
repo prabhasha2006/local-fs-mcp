@@ -51,7 +51,44 @@ export function App() {
     previousChanges.current = current;
   }, [state.changes, playSound]);
 
-  const refresh = useCallback(() => api<State>('/state').then(setState).catch(fail), []);
+  const connectionLost = useRef(false);
+
+  const refresh = useCallback(() => {
+    api<State>('/state')
+      .then((nextState) => {
+        setState(nextState);
+        if (connectionLost.current) {
+          connectionLost.current = false;
+          void Swal.fire({
+            toast: true,
+            position: 'bottom-end',
+            icon: 'success',
+            title: 'Connection restored',
+            background: '#151515',
+            color: '#fff',
+            showConfirmButton: false,
+            timer: 1800,
+            timerProgressBar: true,
+          });
+        }
+      })
+      .catch(() => {
+        if (connectionLost.current) return;
+        connectionLost.current = true;
+        void Swal.fire({
+          toast: true,
+          position: 'bottom-end',
+          icon: 'warning',
+          title: 'Connection lost',
+          text: 'Trying to reconnect…',
+          background: '#151515',
+          color: '#fff',
+          showConfirmButton: false,
+          timer: 3000,
+          timerProgressBar: true,
+        });
+      });
+  }, []);
 
   useEffect(() => {
     refresh();
