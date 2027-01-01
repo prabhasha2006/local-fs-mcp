@@ -75,7 +75,7 @@ export function TunnelControl({ url, mode, run, onError, relay, runRelay }: Prop
 
   return (
     <>
-      <button type="button" className="secondary inline-flex items-center gap-2" onClick={show}>
+      <button type="button" className="secondary group inline-flex items-center gap-2" onClick={show}>
         {relay?.enabled && (
           <span
             className={relay.online ? 'text-emerald-400' : 'text-amber-400'}
@@ -89,6 +89,7 @@ export function TunnelControl({ url, mode, run, onError, relay, runRelay }: Prop
           </span>
         )}
         Tunnel
+        {relay?.enabled && relay.online && <span className="rounded-full border border-emerald-400/20 bg-emerald-400/10 px-2 py-0.5 text-[10px] font-medium text-emerald-300 transition-colors group-hover:border-emerald-400 group-hover:bg-emerald-400 group-hover:text-emerald-950">{relay.planLevel === 2 ? 'Pro Plan' : relay.planLevel === 3 ? 'Business Plan' : 'Free Plan'}</span>}
       </button>
       {(url || relayUrl) && <button type="button" className="secondary" onClick={copy}>{copied ? 'Copied' : 'Copy URL'}</button>}
       {open && (

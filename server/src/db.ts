@@ -1,7 +1,7 @@
 import { createHash, createPublicKey, randomInt } from 'node:crypto';
 import eveloDB from 'evelodb';
 
-export type Account = { accountId: string; code: string; publicKey: string; deviceHash: string; name?: string; email?: string };
+export type Account = { accountId: string; code: string; publicKey: string; deviceHash: string; name?: string; email?: string; level?: number };
 
 const db = new eveloDB({
   directory: process.env.DATA_DIR ?? './data',
@@ -13,6 +13,7 @@ const db = new eveloDB({
         deviceHash: { type: String, required: true },
         name: { type: String, max: 80 },
         email: { type: String, max: 254 },
+        level: { type: Number },
       },
       indexes: ['code', 'deviceHash'],
       uniqueKeys: ['code', 'deviceHash'],
@@ -26,6 +27,15 @@ const db = new eveloDB({
       },
       indexes: ['clientId'],
       uniqueKeys: ['clientId'],
+      objectIdKey: 'rowId',
+    },
+    settings: {
+      fields: {
+        key: { type: String, required: true },
+        value: { type: String, required: true },
+      },
+      indexes: ['key'],
+      uniqueKeys: ['key'],
       objectIdKey: 'rowId',
     },
     grants: {
@@ -83,10 +93,26 @@ export function updateAccountProfile(accountId: string, name: string, email: str
   if (result.err) throw new Error(String(result.err));
 }
 
+export function getSetting(key: string): string | null {
+  const row = db.findOne('settings', { key }) as { value?: string } | null;
+  return typeof row?.value === 'string' ? row.value : null;
+}
+
+export function setSetting(key: string, value: string) {
+  const old = db.findOne('settings', { key });
+  const result = old ? db.edit('settings', { key }, { value }) : db.create('settings', { key, value });
+  if (result.err) throw new Error(String(result.err));
+}
+
+export function updateAccountLevel(accountId: string, level: number) {
+  const result = db.edit('accounts', { accountId }, { level });
+  if (result.err) throw new Error(String(result.err));
+}
+
 export function listAccounts(): Account[] {
   const result = db.get<Account>('accounts').all();
   if (!Array.isArray(result)) throw new Error('Could not read accounts');
-  return result;
+  return result.map((account) => ({ ...account, level: account.level ?? 1 }));
 }
 
 /** One account per device. Registering again replaces the key and the code, so old links die. */
@@ -96,7 +122,7 @@ export function register(publicKey: string, deviceHash: string): { code: string;
   const code = newCode();
   const isNew = !db.findOne('accounts', { deviceHash: device });
   const result = isNew
-    ? db.create('accounts', { code, publicKey, deviceHash: device })
+    ? db.create('accounts', { code, publicKey, deviceHash: device, level: 1 })
     : db.edit('accounts', { deviceHash: device }, { code, publicKey });
   if (result.err) throw new Error(String(result.err));
   return { code, isNew };

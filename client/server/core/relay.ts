@@ -26,7 +26,9 @@ type Approval = RelayStatus['approvals'][number] & { expires: number };
 let approvals: Approval[] = [];
 let socket: WebSocket | undefined;
 let online = false;
+let planLevel = 1;
 let error = '';
+let rateLimit: RelayStatus['rateLimit'];
 let delay = 1000;
 let retry: NodeJS.Timeout | undefined;
 let watchdog: NodeJS.Timeout | undefined;
@@ -77,7 +79,16 @@ async function answer(request: Extract<ServerMessage, { type: 'request' }>) {
       }));
       const headers: Record<string, string> = {};
       res.headers.forEach((value, name) => { headers[name] = value; });
-      return reply(res.status, await res.text(), headers);
+      const body = await res.text();
+      if (res.status === 429) {
+        try {
+          const data = JSON.parse(body) as { metric?: 'rpm' | 'rph' | 'rpd'; limit?: number; used?: number };
+          if (data.metric && Number.isFinite(data.limit) && Number.isFinite(data.used)) {
+            rateLimit = { metric: data.metric, limit: data.limit!, used: data.used!, retryAfter: Math.max(1, Number(res.headers.get('retry-after')) || 60), at: Date.now() };
+          }
+        } catch { /* ignore a non-JSON rate-limit response */ }
+      }
+      return reply(res.status, body, headers);
     });
     const timeout = new Promise<ClientMessage>((done) => { timer = setTimeout(() => done(reply(504, '')), 55_000); });
     const result = await Promise.race([work, timeout]);
@@ -151,6 +162,7 @@ async function connect(mayRegister = true) {
         const signature = sign(null, Buffer.from(message.nonce), createPrivateKey(saved.privateKey!)).toString('base64');
         ws.send(JSON.stringify({ type: 'auth', version: PROTOCOL_VERSION, code: saved.code!, signature } satisfies ClientMessage));
       } else if (message.type === 'ready') {
+        planLevel = Number.isInteger(message.level) && message.level >= 1 ? message.level : 1;
         online = true;
         error = '';
         delay = 1000;
@@ -159,6 +171,8 @@ async function connect(mayRegister = true) {
           name: saved.name ?? '',
           email: saved.email ?? '',
         } satisfies ClientMessage));
+      } else if (message.type === 'plan') {
+        if (Number.isInteger(message.level) && message.level >= 1) planLevel = message.level;
       } else if (message.type === 'approve') {
         const { id, client, returnTo, userCode } = message;
         approvals = [...approvals, { id, client, returnTo, userCode, expires: Date.now() + 120_000 }];
@@ -182,6 +196,8 @@ export function relayStatus(): RelayStatus {
     name: saved.name ?? '',
     email: saved.email ?? '',
     deviceId: saved.deviceId ? createHash('sha256').update(saved.deviceId).digest('hex').slice(0, 16) : undefined,
+    planLevel,
+    rateLimit,
     approvals: approvals.map(({ expires, ...approval }) => approval),
   };
 }

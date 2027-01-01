@@ -8,6 +8,8 @@ export interface RelayStatus {
   name?: string;
   email?: string;
   deviceId?: string;
+  planLevel?: number;
+  rateLimit?: { metric: 'rpm' | 'rph' | 'rpd'; limit: number; used: number; retryAfter: number; at: number };
   approvals: { id: string; client: string; returnTo: string; userCode: string }[];
 }
 export interface AllowedCommand { cwd: string; command: string; shell?: 'cmd' | 'powershell'; script?: string }

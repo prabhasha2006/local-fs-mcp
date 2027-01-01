@@ -5,11 +5,14 @@
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 import path from 'node:path';
 import express, { type Request, type Response, type Router } from 'express';
-import { listAccounts, type Account } from './db.js';
+import { getSetting, listAccounts, setSetting, updateAccountLevel, type Account } from './db.js';
 import { createRates } from './rates.js';
 
 const SESSION_MS = 12 * 3_600_000;
 const WINDOW_MS = 15 * 60_000;
+type RateMetric = 'rpm' | 'rph' | 'rpd';
+type RateLimit = { id: string; metric: RateMetric; value: number; level: number };
+const LIMITS_KEY = 'rate_limits';
 const COOKIE = 'lp_admin';
 
 const digest = (value: string) => createHash('sha256').update(value).digest();
@@ -38,6 +41,17 @@ export function createAdmin(online: Map<string, unknown>, waiting: Map<string, {
   const viewers = new Map<Response, string>(); // stream -> session token
   const totals = new Map<string, Record<string, number>>(); // accountId -> tool calls by kind since start
   const rates = createRates(process.env.RATE_IGNORE ?? '', [...new Set(Object.values(KINDS))]);
+  function readLimits(): RateLimit[] {
+    try {
+      const parsed: unknown = JSON.parse(getSetting(LIMITS_KEY) ?? '[]');
+      if (!Array.isArray(parsed)) return [];
+      return parsed.filter((item): item is RateLimit => !!item && typeof item === 'object'
+        && typeof item.id === 'string' && ['rpm', 'rph', 'rpd'].includes(item.metric)
+        && Number.isInteger(item.value) && item.value > 0 && item.value <= 1_000_000
+        && Number.isInteger(item.level) && item.level >= 1 && item.level <= 100);
+    } catch { return []; }
+  }
+  let limits = readLimits();
   const kinds = [...new Set(Object.values(KINDS))];
   const failures = new Map<string, number>(); // ip -> failed logins in this window
   let allFailures = 0;
@@ -72,7 +86,9 @@ export function createAdmin(online: Map<string, unknown>, waiting: Map<string, {
     for (const job of waiting.values()) active.set(job.accountId, (active.get(job.accountId) ?? 0) + 1);
     return JSON.stringify({
       ignored: rates.ignored,
+      limits,
       accounts: accounts.map((a) => ({
+        level: a.level ?? 1,
         ...rates.get(a.accountId),
         id: a.accountId,
         name: a.name ?? '',
@@ -139,6 +155,49 @@ export function createAdmin(online: Map<string, unknown>, waiting: Map<string, {
   });
 
   router.get('/api/admin/session', (req, res) => void res.sendStatus(valid(token(req)) ? 204 : 401));
+
+  router.put('/api/admin/accounts/:id/level', express.json({ limit: '1kb' }), (req, res) => {
+    if (!valid(token(req))) return void res.sendStatus(401);
+    const level = req.body?.level;
+    const accountId = String(req.params.id);
+    if (!Number.isInteger(level) || level < 1 || level > 100) return void res.status(400).json({ error: 'Account level must be an integer from 1 to 100' });
+    if (!listAccounts().some((account) => account.accountId === accountId)) return void res.status(404).json({ error: 'Account not found' });
+    try {
+      updateAccountLevel(accountId, level);
+      const device = online.get(accountId) as { send?: (data: string) => void } | undefined;
+      device?.send?.(JSON.stringify({ type: 'plan', level }));
+      loaded = 0;
+      last = '';
+      res.json({ id: accountId, level });
+    } catch { res.status(500).json({ error: 'Could not update account level' }); }
+  });
+
+  router.get('/api/admin/limits', (req, res) => {
+    if (!valid(token(req))) return void res.sendStatus(401);
+    res.json({ limits, levels: [{ level: 1, name: 'Free Plan' }] });
+  });
+
+  router.put('/api/admin/limits', express.json({ limit: '32kb' }), (req, res) => {
+    if (!valid(token(req))) return void res.sendStatus(401);
+    const input = req.body?.limits;
+    if (!Array.isArray(input) || input.length > 100) return void res.status(400).json({ error: 'Provide up to 100 limit rules' });
+    const next: RateLimit[] = [];
+    for (const item of input) {
+      if (!item || typeof item.id !== 'string' || !/^[a-zA-Z0-9_-]{1,80}$/.test(item.id)
+        || !['rpm', 'rph', 'rpd'].includes(item.metric) || !Number.isInteger(item.value) || item.value < 1 || item.value > 1_000_000
+        || !Number.isInteger(item.level) || item.level < 1 || item.level > 100) {
+        return void res.status(400).json({ error: 'Each rule needs a valid ID, metric, value and account level' });
+      }
+      if (next.some((rule) => rule.id === item.id)) return void res.status(400).json({ error: 'Limit IDs must be unique' });
+      next.push({ id: item.id, metric: item.metric, value: item.value, level: item.level });
+    }
+    try {
+      setSetting(LIMITS_KEY, JSON.stringify(next));
+      limits = next;
+      last = '';
+      res.json({ limits });
+    } catch { res.status(500).json({ error: 'Could not save limits' }); }
+  });
 
   // CSV is a portable backup of rolling rate windows and command totals.
   router.get('/api/admin/usage.csv', (req, res) => {
@@ -222,6 +281,23 @@ export function createAdmin(online: Map<string, unknown>, waiting: Map<string, {
     });
   });
 
+  /** Check account-level rate caps before forwarding a request to its PC. */
+  function check(accountId: string, body: string): { allowed: boolean; metric?: RateMetric; limit?: number; used?: number } {
+    const account = accounts.find((item) => item.accountId === accountId) ?? listAccounts().find((item) => item.accountId === accountId);
+    const level = account?.level ?? 1;
+    const applicable = limits.filter((rule) => rule.level === level);
+    const requested = kindsIn(body).filter((kind) => !rates.ignored.includes(kind)).length;
+    if (!applicable.length || requested === 0) return { allowed: true };
+    const usage = rates.get(accountId);
+    for (const metric of ['rpm', 'rph', 'rpd'] as const) {
+      const rules = applicable.filter((rule) => rule.metric === metric);
+      if (!rules.length) continue;
+      const cap = Math.min(...rules.map((rule) => rule.value));
+      if (usage[metric] + requested > cap) return { allowed: false, metric, limit: cap, used: usage[metric] };
+    }
+    return { allowed: true };
+  }
+
   /** Call once for each request handed to a PC, with its JSON-RPC body. */
   function count(accountId: string, body: string) {
     for (const kind of kindsIn(body)) {
@@ -232,5 +308,5 @@ export function createAdmin(online: Map<string, unknown>, waiting: Map<string, {
     }
   }
 
-  return { router, count };
+  return { router, count, check };
 }

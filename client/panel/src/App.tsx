@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { VolumeHighIcon, VolumeMute02Icon } from '@hugeicons/core-free-icons';
 import { HugeiconsIcon } from '@hugeicons/react';
+import Swal from 'sweetalert2';
 import type { AuthMode, Change, Command, RelayStatus, Root } from '../../shared/types';
 import { AuthControl } from './components/AuthControl';
 import { RelayApproval } from './components/Relay';
@@ -100,6 +101,14 @@ export function App() {
     api<RelayStatus>(url, method, body).then(setRelay).catch(fail);
   };
   const approvalId = relay?.approvals[0]?.id;
+  const lastRateLimitNotice = useRef(0);
+  useEffect(() => {
+    const notice = relay?.rateLimit;
+    if (!notice || notice.at === lastRateLimitNotice.current) return;
+    lastRateLimitNotice.current = notice.at;
+    const period = notice.metric === 'rpm' ? 'minute' : notice.metric === 'rph' ? 'hour' : 'day';
+    void Swal.fire({ icon: 'warning', title: 'Rate limit reached', text: 'Limit: ' + notice.limit + ' requests per ' + period + '. Try again in about ' + notice.retryAfter + ' seconds.', confirmButtonText: 'Got it', background: '#151515', color: '#fff' });
+  }, [relay?.rateLimit?.at]);
   useEffect(() => {
     if (approvalId) playSound('waiting.mp3');
   }, [approvalId]);

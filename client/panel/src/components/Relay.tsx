@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
+import Swal from 'sweetalert2';
 import type { RelayStatus } from '../../../shared/types';
 import type { Run } from '../App';
+import { api } from '../lib/api';
 
 /** The LocalPilot Server tab of the connection popup. */
 export function RelayOption({ relay, run }: { relay: RelayStatus; run: Run }) {
@@ -27,35 +29,6 @@ export function RelayOption({ relay, run }: { relay: RelayStatus; run: Run }) {
         )}
       </div>
       {relay.url && <p className="break-all rounded-lg border border-white/10 px-3 py-2 text-white">{relay.url}</p>}
-      <form
-        className="space-y-2 rounded-lg border border-white/10 p-3"
-        onSubmit={(event) => {
-          event.preventDefault();
-          run('/relay/profile', 'PUT', { name: name.trim(), email: email.trim() });
-        }}
-      >
-        <p className="font-medium text-white">Optional account details</p>
-        <input
-          className="w-full rounded-lg border border-white/10 bg-transparent px-3 py-2 text-white"
-          aria-label="Account name"
-          placeholder="Name (optional)"
-          maxLength={80}
-          value={name}
-          onChange={(event) => setName(event.target.value)}
-        />
-        <input
-          className="w-full rounded-lg border border-white/10 bg-transparent px-3 py-2 text-white"
-          aria-label="Account email"
-          placeholder="Email (optional)"
-          type="email"
-          maxLength={254}
-          value={email}
-          onChange={(event) => setEmail(event.target.value)}
-        />
-        <button type="submit" className="secondary">Save details</button>
-        <p className="text-xs text-[#777]">Both fields are optional. Stored with your LocalPilot Server account and can be changed or cleared at any time.</p>
-        {relay.deviceId && <p className="break-all text-xs text-[#777]">Device ID: {relay.deviceId}</p>}
-      </form>
       <div className="flex flex-wrap gap-2">
         <button type="button" onClick={() => run('/relay', 'PUT', { enabled: !relay.enabled })}>
           {relay.enabled ? 'Disconnect' : 'Connect'}

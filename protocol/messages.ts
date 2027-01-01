@@ -3,7 +3,8 @@ export const MAX_MESSAGE_BYTES = 2_000_000;
 
 export type ServerMessage =
   | { type: 'challenge'; nonce: string }
-  | { type: 'ready' }
+  | { type: 'ready'; level: number }
+  | { type: 'plan'; level: number }
   | { type: 'ping' } // lets the PC notice a dead connection
   // The panel shows "Allow this client?" with userCode, which must match the sign-in page.
   | { type: 'approve'; id: string; client: string; returnTo: string; userCode: string }

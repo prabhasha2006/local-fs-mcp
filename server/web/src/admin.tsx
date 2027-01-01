@@ -1,10 +1,12 @@
-import { Activity, ArrowDownToLine, ArrowUpFromLine, CircleHelp, Command, Eye, FilePlus, FileSymlink, LogOut, Moon, Pencil, Radio, RefreshCw, ShieldCheck, Sun, SquareTerminal, Terminal, Trash2, Users } from 'lucide-react';
+import { Activity, ArrowDownToLine, ArrowUpFromLine, CircleHelp, Command, Eye, FilePlus, FileSymlink, LogOut, Moon, Monitor, Pencil, Radio, RefreshCw, ShieldCheck, Sun, SquareTerminal, Terminal, Trash2, Users } from 'lucide-react';
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 
 type Row = {
   id: string; name: string; email: string; deviceId: string; link: string; online: boolean; active: number; counts: Record<string, number>;
-  rpm: number; rph: number; rpd: number;
+  rpm: number; rph: number; rpd: number; level: number;
 };
+type RateMetric = 'rpm' | 'rph' | 'rpd';
+type RateLimit = { id: string; metric: RateMetric; value: number; level: number };
 type View = 'checking' | 'login' | 'live' | 'disabled';
 
 const KINDS = [
@@ -39,6 +41,13 @@ export function Admin({ devicesPage = false }: { devicesPage?: boolean }) {
   const [error, setError] = useState('');
   const [ignored, setIgnored] = useState<string[]>([]);
   const [restoring, setRestoring] = useState(false);
+  const [limits, setLimits] = useState<RateLimit[]>([]);
+  const [limitMetric, setLimitMetric] = useState<RateMetric>('rpm');
+  const [limitValue, setLimitValue] = useState('60');
+  const [limitLevel, setLimitLevel] = useState('1');
+  const [savingLimits, setSavingLimits] = useState(false);
+  const [savingLevel, setSavingLevel] = useState<string | null>(null);
+  const [limitMessage, setLimitMessage] = useState('');
   const [dark, setDark] = useState(() => localStorage.getItem('lp-admin-theme') !== 'light');
 
   useEffect(() => {
@@ -69,6 +78,7 @@ export function Admin({ devicesPage = false }: { devicesPage?: boolean }) {
         const data = JSON.parse(e.data);
         setRows(data.accounts);
         setIgnored(data.ignored);
+        setLimits(data.limits ?? []);
       };
       events.onerror = () => {
         setConnected(false);
@@ -94,6 +104,36 @@ export function Admin({ devicesPage = false }: { devicesPage?: boolean }) {
     else if (res?.status === 401) setError('That passkey was not recognised.');
     else if (res?.status === 429) setError('Too many attempts. Try again in 15 minutes.');
     else setError('Could not reach the server. Try again.');
+  }
+
+  async function saveLimits(next: RateLimit[]) {
+    setSavingLimits(true);
+    setLimitMessage('');
+    try {
+      const response = await fetch('/api/admin/limits', {
+        method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ limits: next }),
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(result.error ?? 'Could not save limits');
+      setLimits(result.limits);
+      setLimitMessage('Limits saved');
+    } catch (error) {
+      setLimitMessage(error instanceof Error ? error.message : 'Could not save limits');
+    } finally { setSavingLimits(false); }
+  }
+
+  async function updateLevel(id: string, level: number) {
+    setSavingLevel(id);
+    try {
+      const response = await fetch('/api/admin/accounts/' + encodeURIComponent(id) + '/level', {
+        method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ level }),
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(result.error ?? 'Could not update account plan');
+      setRows((current) => current?.map((row) => row.id === id ? { ...row, level } : row) ?? null);
+    } catch (error) {
+      window.alert(error instanceof Error ? error.message : 'Could not update account plan');
+    } finally { setSavingLevel(null); }
   }
 
   async function logout() {
@@ -134,13 +174,12 @@ export function Admin({ devicesPage = false }: { devicesPage?: boolean }) {
     <div className={(dark ? 'dark ' : '') + 'min-h-screen bg-white text-[#0b0b0b] transition-colors dark:bg-[#0b0b0b] dark:text-[#f3f3ef]'}>
       <header className="sticky top-0 z-20 flex h-[70px] items-center justify-between border-b border-[#e5e5e5] bg-white/90 px-4 backdrop-blur-xl dark:border-[#292929] dark:bg-[#0b0b0b]/90 sm:px-8 lg:px-12">
         <a className="flex items-center gap-3 text-sm font-semibold tracking-tight text-inherit no-underline" href="/"><span className="grid size-9 place-items-center rounded-xl bg-[#0b0b0b] text-white dark:bg-white dark:text-black"><Command size={18} /></span>localpilot <span className="font-normal text-[#888]">/ server</span></a>
-        <div className="flex items-center gap-2 sm:gap-4"><a href={devicesPage ? '/admin' : '/admin/devices'} className="hidden text-xs text-[#666] no-underline hover:text-black dark:text-[#aaa] dark:hover:text-white sm:inline">{devicesPage ? 'Overview' : 'Devices'}</a><span className={'hidden items-center gap-2 font-mono text-[10px] tracking-wider sm:inline-flex ' + muted}><i className={'size-2 rounded-full ' + (connected ? 'bg-emerald-500' : 'bg-amber-500')} />{connected ? 'LIVE CONNECTION' : 'RECONNECTING'}</span><ThemeToggle dark={dark} onToggle={() => setDark(!dark)} /><button onClick={logout} title="Sign out" className="inline-flex h-10 items-center gap-2 rounded-full border border-[#ddd] px-3 text-xs text-[#333] hover:bg-[#f4f4f4] dark:border-[#383838] dark:text-[#ddd] dark:hover:bg-[#202020]"><LogOut size={15} /><span className="hidden sm:inline">Sign out</span></button></div>
+        <div className="flex items-center gap-2 sm:gap-4"><a href={devicesPage ? '/admin' : '/admin/devices'} className="hidden text-xs text-[#666] no-underline hover:text-black dark:text-[#aaa] dark:hover:text-white sm:inline">{devicesPage ? 'Overview' : 'Devices'}</a><ThemeToggle dark={dark} onToggle={() => setDark(!dark)} /><button onClick={logout} title="Sign out" className="inline-flex h-10 items-center gap-2 rounded-full border border-[#ddd] px-3 text-xs text-[#333] hover:bg-[#f4f4f4] dark:border-[#383838] dark:text-[#ddd] dark:hover:bg-[#202020]"><LogOut size={15} /><span className="hidden sm:inline">Sign out</span></button></div>
       </header>
 
       <main className="mx-auto w-[min(1280px,calc(100%-32px))] pb-10 sm:w-[min(1280px,calc(100%-64px))]">
         <section className="flex flex-col justify-between gap-6 py-14 sm:flex-row sm:items-end sm:py-20">
           <div><span className={eyebrow}>{devicesPage ? 'ACCOUNTS / 02' : 'OVERVIEW / 01'}</span><h1 className="mt-4 font-serif text-5xl font-medium leading-none tracking-[-.055em] sm:text-7xl">{devicesPage ? 'Connected devices.' : 'Control, at a glance.'}</h1><p className={'mt-5 max-w-xl text-sm leading-7 sm:text-base ' + muted}>{devicesPage ? 'Browse every account linked to this LocalPilot server.' : 'Monitor your connected devices, request activity and server usage in real time.'}</p></div>
-          <div className="inline-flex w-fit items-center gap-2 rounded-full border border-[#e5e5e5] px-4 py-2 font-mono text-[10px] tracking-wider text-[#666] dark:border-[#303030] dark:text-[#aaa]"><i className="size-1.5 rounded-full bg-emerald-500" /> LIVE MONITORING</div>
         </section>
 
         {!devicesPage && <section className={panel + ' grid grid-cols-1 overflow-hidden sm:grid-cols-2 lg:grid-cols-4'} aria-label="Server overview">
@@ -150,10 +189,22 @@ export function Admin({ devicesPage = false }: { devicesPage?: boolean }) {
           <Metric label="Server status" value={connected ? 'Healthy' : 'Waiting'} detail={connected ? 'Live event stream connected' : 'Waiting for event stream'} icon={Radio} />
         </section>}
 
+        {!devicesPage && <section className={panel + ' mt-8 p-5 sm:p-7'}>
+          <div className="flex flex-wrap items-start justify-between gap-4"><div><span className={eyebrow}>PLAN CONFIGURATION</span><h2 className="mt-2 font-serif text-3xl tracking-tight">Rate limits</h2><p className={'mt-2 text-sm ' + muted}>Create multiple rate-limit rules and assign each one to an account level.</p></div><span className="rounded-full border border-[#ddd] px-3 py-1.5 text-[11px] text-[#666] dark:border-[#383838] dark:text-[#aaa]">Level 1 · Free Plan</span></div>
+          <div className="mt-6 grid gap-3 sm:grid-cols-[1fr_1fr_1fr_auto]">
+            <label className="flex flex-col gap-2 text-xs text-[#777] dark:text-[#aaa]">Metric<select value={limitMetric} onChange={(e) => setLimitMetric(e.target.value as RateMetric)} className="h-11 rounded-lg border border-[#ddd] bg-transparent px-3 text-sm text-black outline-none dark:border-[#383838] dark:bg-[#171717] dark:text-white"><option value="rpm">RPM · Requests per minute</option><option value="rph">RPH · Requests per hour</option><option value="rpd">RPD · Requests per day</option></select></label>
+            <label className="flex flex-col gap-2 text-xs text-[#777] dark:text-[#aaa]">Maximum requests<input type="number" min="1" max="1000000" value={limitValue} onChange={(e) => setLimitValue(e.target.value)} className="h-11 rounded-lg border border-[#ddd] bg-transparent px-3 text-sm text-black outline-none focus:border-[#888] dark:border-[#383838] dark:text-white" /></label>
+            <label className="flex flex-col gap-2 text-xs text-[#777] dark:text-[#aaa]">Account level<select value={limitLevel} onChange={(e) => setLimitLevel(e.target.value)} className="h-11 rounded-lg border border-[#ddd] bg-transparent px-3 text-sm text-black outline-none dark:border-[#383838] dark:text-white dark:bg-[#171717]"><option value="1">Level 1 · Free Plan</option><option value="2">Level 2 · Pro (future)</option><option value="3">Level 3 · Business (future)</option></select></label>
+            <button type="button" onClick={() => { const value = Number(limitValue); if (!Number.isInteger(value) || value < 1 || value > 1000000) { setLimitMessage('Enter a valid request limit.'); return; } setLimits((current) => [...current, { id: crypto.randomUUID(), metric: limitMetric, value, level: Number(limitLevel) }]); setLimitMessage('Unsaved changes'); }} className="h-11 self-end rounded-lg bg-[#0b0b0b] px-5 text-xs font-medium text-white hover:bg-[#292929] dark:bg-white dark:text-black dark:hover:bg-[#e8e8e8]">Add limit</button>
+          </div>
+          <div className="mt-5 divide-y divide-[#eee] dark:divide-[#292929]">{limits.length === 0 ? <p className={'py-5 text-sm ' + muted}>No rate limits configured yet.</p> : limits.map((rule) => <div key={rule.id} className="flex flex-wrap items-center justify-between gap-3 py-3"><div className="flex items-center gap-3"><span className="rounded-md border border-[#ddd] px-2.5 py-1 font-mono text-[10px] dark:border-[#383838]">{rule.metric.toUpperCase()}</span><strong className="text-sm">{rule.value.toLocaleString()} requests / {rule.metric === 'rpm' ? 'minute' : rule.metric === 'rph' ? 'hour' : 'day'}</strong><span className={'text-xs ' + muted}>Level {rule.level} · {rule.level === 1 ? 'Free Plan' : rule.level === 2 ? 'Pro (future)' : 'Business (future)'}</span></div><button type="button" onClick={() => setLimits((current) => current.filter((item) => item.id !== rule.id))} className="text-xs text-red-600 hover:underline dark:text-red-400">Remove</button></div>)}</div>
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-3"><p className={'text-xs ' + muted}>{limitMessage || 'Rules are enforced for accounts assigned to the selected level.'}</p><button type="button" disabled={savingLimits} onClick={() => void saveLimits(limits)} className="h-10 rounded-full border border-[#ccc] px-5 text-xs font-medium hover:bg-[#f4f4f4] disabled:opacity-50 dark:border-[#444] dark:hover:bg-[#202020]">{savingLimits ? 'Saving…' : 'Save limits'}</button></div>
+        </section>}
+
         {!devicesPage && <div className="mt-8 flex flex-wrap items-center justify-between gap-4 rounded-xl border border-[#e5e5e5] px-5 py-4 dark:border-[#292929]"><div><strong className="text-sm">Connected devices</strong><p className={'mt-1 text-xs ' + muted}>{list.length} registered accounts · {online} online</p></div><a href="/admin/devices" className="inline-flex h-10 items-center gap-2 rounded-full bg-[#0b0b0b] px-4 text-xs font-medium text-white no-underline hover:bg-[#292929] dark:bg-white dark:text-black dark:hover:bg-[#e8e8e8]">View all devices <Users size={14} /></a></div>}
 
         {devicesPage && <section className="pt-2">
-          <div className="mb-6 flex flex-col justify-between gap-5 sm:flex-row sm:items-end"><div><span className={eyebrow}>ACCOUNTS / 02</span><h2 className="mt-3 font-serif text-4xl tracking-tight">Connected devices</h2><p className={'mt-2 text-sm ' + muted}>Accounts linked to this LocalPilot server.</p></div>
+          <div className="mb-6 flex justify-end">
             <div className="flex flex-wrap gap-2">
               <button className="inline-flex h-10 items-center gap-2 rounded-full border border-[#d8d8d8] px-4 text-xs hover:bg-[#f4f4f4] dark:border-[#383838] dark:hover:bg-[#202020]" type="button" onClick={() => { window.location.href = '/api/admin/usage.csv'; }}><ArrowDownToLine size={15} /> Export CSV</button>
               <label className={'relative inline-flex h-10 cursor-pointer items-center gap-2 overflow-hidden rounded-full border border-[#d8d8d8] px-4 text-xs hover:bg-[#f4f4f4] dark:border-[#383838] dark:hover:bg-[#202020] ' + (restoring ? 'opacity-50' : '')}><ArrowUpFromLine size={15} />{restoring ? 'Restoring…' : 'Restore CSV'}<input type="file" accept=".csv,text/csv" disabled={restoring} className="absolute inset-0 cursor-pointer opacity-0" onChange={async (event) => {
@@ -175,12 +226,12 @@ export function Admin({ devicesPage = false }: { devicesPage?: boolean }) {
           {rows && !rows.length && <div className={panel + ' flex min-h-48 flex-col items-center justify-center gap-2 border-dashed ' + muted}><Users size={22} /><strong className="text-sm text-black dark:text-white">No accounts yet</strong><span className="text-xs">An account will appear when a PC connects to the relay.</span></div>}
           {list.length > 0 && <div className={panel + ' overflow-x-auto'}>
             <table className="w-full min-w-[1150px] border-collapse text-left tabular-nums">
-              <thead className="bg-[#f7f7f7] dark:bg-[#171717]"><tr>{['ACCOUNT','PROFILE','DEVICE ID','LINK','CONNECTION','ACTIVE','RPM','RPH','RPD','COMMANDS / SESSION'].map((h) => <th key={h} className="px-4 py-4 font-mono text-[10px] font-normal tracking-wider text-[#777]">{h}</th>)}</tr></thead>
+              <thead className="bg-[#f7f7f7] dark:bg-[#171717]"><tr>{['ACCOUNT','PROFILE','DEVICE ID','LEVEL','LINK','CONNECTION','ACTIVE','RPM','RPH','RPD','COMMANDS / SESSION'].map((h) => <th key={h} className="px-4 py-4 font-mono text-[10px] font-normal tracking-wider text-[#777]">{h}</th>)}</tr></thead>
               <tbody>{list.map((r) => <tr key={r.id} className={'border-t border-[#eee] transition hover:bg-[#fafafa] dark:border-[#292929] dark:hover:bg-[#171717] ' + (r.active ? 'bg-[#fafafa] dark:bg-[#141414]' : '')}>
                 <td className="px-4 py-4 font-mono text-[11px] text-[#777]" title={r.id}>{r.id.slice(0, 12)}</td>
                 <td className="px-4 py-4"><div className="flex flex-col gap-1"><strong className="text-xs font-medium">{r.name || 'Unnamed account'}</strong><span className="text-[11px] text-[#888]">{r.email || 'No email provided'}</span></div></td>
-                <td className="px-4 py-4 font-mono text-[11px] text-[#777]" title={r.deviceId}>{r.deviceId || '—'}</td><td className="px-4 py-4 text-xs">{r.link || '—'}</td>
-                <td className="px-4 py-4"><span className={'inline-flex items-center gap-2 text-[11px] ' + (r.online ? 'text-emerald-700 dark:text-emerald-400' : 'text-[#888]')}><i className={'size-1.5 rounded-full ' + (r.online ? 'bg-emerald-500' : 'bg-[#aaa]')} />{r.online ? 'Online' : 'Offline'}</span></td>
+                <td className="px-4 py-4 font-mono text-[11px] text-[#777]" title={r.deviceId}>{r.deviceId || '—'}</td><td className="px-4 py-4"><select aria-label={'Plan for account ' + r.id} value={r.level ?? 1} disabled={savingLevel === r.id} onChange={(event) => void updateLevel(r.id, Number(event.target.value))} className="h-9 min-w-36 rounded-lg border border-[#ddd] bg-transparent px-2 text-[11px] text-black outline-none disabled:opacity-50 dark:border-[#383838] dark:bg-[#171717] dark:text-white"><option value={1}>Level 1 · Free Plan</option><option value={2}>Level 2 · Pro</option><option value={3}>Level 3 · Business</option></select></td><td className="px-4 py-4 text-xs">{r.link || '—'}</td>
+                <td className="px-4 py-4"><span className={'inline-flex items-center gap-2 text-[11px] ' + (r.online ? 'text-emerald-700 dark:text-emerald-400' : 'text-[#888]')}>{r.online ? <Monitor size={14} className="text-emerald-500" /> : <i className="size-1.5 rounded-full bg-[#aaa]" />}{r.online ? 'Online' : 'Offline'}</span></td>
                 <td className="px-4 py-4"><span className="grid size-7 place-items-center rounded-md border border-[#ddd] text-xs dark:border-[#383838]">{r.active}</span></td><td className="px-4 py-4 text-xs">{r.rpm}</td><td className="px-4 py-4 text-xs">{r.rph}</td><td className="px-4 py-4 text-xs">{r.rpd}</td>
                 <td className="px-4 py-4"><ul className="flex items-center gap-3 text-[#888]">{KINDS.map(({ key, label, Icon }) => <li key={key} title={label} className="inline-flex items-center gap-1"><Icon size={12} /><b className="text-[10px] font-medium text-[#555] dark:text-[#ccc]">{r.counts[key] ?? 0}</b></li>)}</ul></td>
               </tr>)}</tbody>
