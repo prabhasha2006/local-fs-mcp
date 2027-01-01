@@ -3,9 +3,20 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:wv2="clr-namespace:Microsoft.Web.WebView2.Wpf;assembly=Microsoft.Web.WebView2.Wpf"
         Icon="icon.ico" Title="LocalPilot" Height="760" Width="1180" MinHeight="400" MinWidth="1050"
-        WindowStyle="None" ResizeMode="CanResize"
-        Background="#090909" Foreground="White" WindowStartupLocation="CenterScreen">
-    <Grid>
+        ResizeMode="CanResize"
+        Foreground="White" WindowStartupLocation="CenterScreen">
+    <WindowChrome.WindowChrome>
+        <WindowChrome CaptionHeight="0" ResizeBorderThickness="6" GlassFrameThickness="0,0,0,1"
+                      CornerRadius="0" UseAeroCaptionButtons="False"/>
+    </WindowChrome.WindowChrome>
+    <!-- The top 68px matches the panel header, so the resize margin around the WebView blends in -->
+    <Window.Background>
+        <LinearGradientBrush MappingMode="Absolute" StartPoint="0,0" EndPoint="0,68">
+            <GradientStop Color="#222222" Offset="1"/>
+            <GradientStop Color="#090909" Offset="1"/>
+        </LinearGradientBrush>
+    </Window.Background>
+    <Grid x:Name="RootGrid" Margin="4">
         <wv2:WebView2 x:Name="Browser" />
         <Border x:Name="Loading" Background="#090909">
             <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">

@@ -190,15 +190,10 @@ export function App() {
   }, [approvalId]);
 
   return (
-    <div className="flex h-dvh flex-col overflow-hidden px-6">
+    <div className="flex h-dvh flex-col overflow-hidden">
       {relay && <RelayApproval relay={relay} run={runRelay} />}
       <header
-        className="shrink-0 bg-[#0b0b0b] py-3"
-        onMouseDown={(event) => {
-          if (event.button !== 0 || (event.target as HTMLElement).closest('button, a, input, select, textarea')) return;
-          (window as Window & { chrome?: { webview?: { postMessage: (message: unknown) => void } } })
-            .chrome?.webview?.postMessage({ type: 'window-action', action: 'drag' });
-        }}
+        className="shrink-0 select-none bg-[#222222] py-3 px-6 [app-region:drag] [&_:is(a,button,input,select,textarea,[role=dialog],[role=menu])]:[app-region:no-drag]"
       >
         <div className="mx-auto flex w-full flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-3">
@@ -230,7 +225,7 @@ export function App() {
           </div>
         </div>
       </header>
-      <main className="mx-auto grid min-h-0 w-full w-full flex-1 items-stretch gap-6 overflow-hidden py-5 lg:grid-cols-[280px_minmax(0,1fr)] lg:gap-10">
+      <main className="px-6 mx-auto grid min-h-0 w-full w-full flex-1 items-stretch gap-6 overflow-hidden py-5 lg:grid-cols-[280px_minmax(0,1fr)] lg:gap-10">
         <Folders roots={state.roots} run={run} onError={fail} auth={state.auth ?? 'oauth'} />
         <Changes changes={state.changes} commands={state.commands ?? []} roots={state.roots} run={run} onUndo={() => playSound('rejected.mp3')} onRedo={() => playSound('accepted.mp3')} onClearHistory={() => playSound('rejected.mp3')} />
       </main>

@@ -39,6 +39,8 @@ public partial class MainWindow : Window
             requestWatcher.Start();
         };
         Closing += HandleClosing;
+        // A maximized window overhangs the screen by the resize frame (about 8 units), so inset the content to match.
+        StateChanged += (_, _) => RootGrid.Margin = new Thickness(WindowState == WindowState.Maximized ? 8 : 4);
     }
 
     private static string ResolveClientDirectory()
@@ -128,10 +130,6 @@ public partial class MainWindow : Window
                         case "close":
                             Close();
                             break;
-                        case "drag":
-                            if (WindowState == WindowState.Maximized) break;
-                            try { DragMove(); } catch (InvalidOperationException) { }
-                            break;
                     }
                 }
                 catch (JsonException ex) { Debug.WriteLine("[LocalPilot] Invalid window action: " + ex.Message); }
@@ -140,6 +138,8 @@ public partial class MainWindow : Window
                 $"{{\"type\":\"window-state\",\"maximized\":{(WindowState == WindowState.Maximized).ToString().ToLowerInvariant()}}}");
             Browser.CoreWebView2.Settings.AreDevToolsEnabled = false;
             Browser.CoreWebView2.Settings.AreDefaultContextMenusEnabled = false;
+            // Lets CSS "app-region: drag" in the panel move the window; must be set before navigating.
+            Browser.CoreWebView2.Settings.IsNonClientRegionSupportEnabled = true;
             Browser.Source = new Uri($"http://127.0.0.1:{PanelPort}/");
             Loading.Visibility = Visibility.Collapsed;
         }
