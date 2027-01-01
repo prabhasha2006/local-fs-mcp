@@ -14,9 +14,34 @@ import { Folders } from './pages/Folders';
 export type State = { roots: Root[]; changes: Change[]; commands?: Command[]; auth?: AuthMode; tunnelUrl?: string };
 export type Run = (url: string, method: string, body: unknown) => void;
 
+const TAGLINES = [
+  'Bring AI to your local workspace',
+  'Your AI. Your Files. Your Control.',
+  'Connect AI websites to your computer',
+  'Let AI work with your local files',
+  'Your local files, now AI-accessible',
+  'Bridge the gap between AI and your PC',
+  'AI from the cloud. Files from your computer.',
+  'Make your local workspace AI-powered',
+  'Chat with AI. Work with local files.',
+  'No desktop client. Just connect.',
+  'Your favourite AI, connected to your files',
+  'Give AI a connection to your workspace',
+  'From AI conversations to real file operations',
+  'Unlock your computer for cloud AI',
+  'One connection. Your entire workflow.',
+];
+
 export function App() {
   const [state, setState] = useState<State>({ roots: [], changes: [] });
   const [muted, setMuted] = useState(() => localStorage.getItem('notification-sounds-muted') === 'true');
+  const [taglineIndex, setTaglineIndex] = useState(0);
+  useEffect(() => {
+    const interval = window.setInterval(() => {
+      setTaglineIndex((index) => (index + 1) % TAGLINES.length);
+    }, 3200);
+    return () => window.clearInterval(interval);
+  }, []);
   const previousChanges = useRef<Map<string, Change> | null>(null);
   const previousCommands = useRef<Map<string, Command> | null>(null);
   const fail = (e: Error) => {
@@ -180,7 +205,11 @@ export function App() {
             <div className="flex size-10 items-center justify-center"><img src="/icon.svg" alt="Local Pilot" className="size-10 object-contain" /></div>
             <div>
               <h1 className="text-[15px] font-semibold tracking-[-0.03em] text-white">Local Pilot</h1>
-              <p className="mt-0.2 text-xs text-[#777]">{waiting ? `${waiting} changes need your review` : 'Share folders across tools'}</p>
+              <p className="mt-0.2 h-4 overflow-hidden text-xs text-[#777]" aria-live="polite">
+                {waiting ? `${waiting} changes need your review` : (
+                  <span key={taglineIndex} className="min-w-[16rem] tagline-swap block truncate">{TAGLINES[taglineIndex]}</span>
+                )}
+              </p>
             </div>
           </div>
           <div className="flex items-center gap-2">
