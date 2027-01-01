@@ -5,6 +5,9 @@ export interface RelayStatus {
   online: boolean;
   error: string;
   url?: string;
+  name?: string;
+  email?: string;
+  deviceId?: string;
   approvals: { id: string; client: string; returnTo: string; userCode: string }[];
 }
 export interface AllowedCommand { cwd: string; command: string; shell?: 'cmd' | 'powershell'; script?: string }

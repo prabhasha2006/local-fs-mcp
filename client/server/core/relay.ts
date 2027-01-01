@@ -15,7 +15,7 @@ import { runRelayed } from './context.js';
 const server = (process.env.RELAY_URL ?? 'https://localpilot.evelocore.com').replace(/\/+$/, '');
 const file = path.join(DATA_DIR, 'relay.json');
 
-type Saved = { enabled: boolean; privateKey?: string; code?: string; deviceId?: string };
+type Saved = { enabled: boolean; privateKey?: string; code?: string; deviceId?: string; name?: string; email?: string };
 const saved: Saved = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : { enabled: false };
 const save = () => {
   writeFileSync(file + '.tmp', JSON.stringify(saved), { mode: 0o600 });
@@ -154,6 +154,11 @@ async function connect(mayRegister = true) {
         online = true;
         error = '';
         delay = 1000;
+        ws.send(JSON.stringify({
+          type: 'profile',
+          name: saved.name ?? '',
+          email: saved.email ?? '',
+        } satisfies ClientMessage));
       } else if (message.type === 'approve') {
         const { id, client, returnTo, userCode } = message;
         approvals = [...approvals, { id, client, returnTo, userCode, expires: Date.now() + 120_000 }];
@@ -174,14 +179,38 @@ export function relayStatus(): RelayStatus {
     online,
     error,
     url: saved.enabled && saved.code ? `${server}/u/${saved.code}/mcp` : undefined,
+    name: saved.name ?? '',
+    email: saved.email ?? '',
+    deviceId: saved.deviceId ? createHash('sha256').update(saved.deviceId).digest('hex').slice(0, 16) : undefined,
     approvals: approvals.map(({ expires, ...approval }) => approval),
   };
+}
+
+export function setRelayProfile(name: string, email: string) {
+  saved.name = name.trim().slice(0, 80);
+  saved.email = email.trim().slice(0, 254);
+  save();
+  if (socket && online) {
+    socket.send(JSON.stringify({
+      type: 'profile',
+      name: saved.name,
+      email: saved.email,
+    } satisfies ClientMessage));
+  }
 }
 
 export function setRelay(enabled: boolean) {
   saved.enabled = enabled;
   save();
   error = '';
+  delay = 1000;
+  void connect();
+}
+
+/** Restarts only the cloud WebSocket connection, keeping the current account/link. */
+export function reconnectRelay() {
+  if (!saved.enabled) throw new Error('Enable LocalPilot Server before reconnecting');
+  error = 'Reconnecting…';
   delay = 1000;
   void connect();
 }

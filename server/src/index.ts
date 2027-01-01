@@ -8,7 +8,7 @@ import {
   MAX_MESSAGE_BYTES, PROTOCOL_VERSION, type ClientMessage, type ServerMessage,
 } from '../../protocol/messages.js';
 import { createAdmin } from './admin.js';
-import { findByCode, register } from './db.js';
+import { findByCode, register, updateAccountProfile } from './db.js';
 import { baseUrl, createOauth, validAccess } from './oauth.js';
 
 type Reply = Extract<ClientMessage, { type: 'response' }>;
@@ -16,6 +16,13 @@ type Reply = Extract<ClientMessage, { type: 'response' }>;
 const online = new Map<string, WebSocket>(); // accountId -> PC
 const waiting = new Map<string, { accountId: string; done: (reply: Reply) => void }>();
 const created = new Map<string, number>(); // ip+day -> registrations
+
+// Drop old per-IP registration counters so long-running servers stay bounded.
+const registrationCleanup = setInterval(() => {
+  const today = new Date().toISOString().slice(0, 10);
+  for (const key of created.keys()) if (!key.endsWith(` ${today}`)) created.delete(key);
+}, 60 * 60_000);
+registrationCleanup.unref();
 
 export const app = express();
 app.set('trust proxy', 'loopback'); // Caddy runs on the same machine
@@ -121,6 +128,13 @@ sockets.on('connection', (socket) => {
         }, 30_000);
         socket.on('close', () => clearInterval(heartbeat));
         return send({ type: 'ready' });
+      }
+      if (message.type === 'profile') {
+        const name = typeof message.name === 'string' ? message.name.trim().slice(0, 80) : '';
+        const email = typeof message.email === 'string' ? message.email.trim().slice(0, 254) : '';
+        if (email && !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) return;
+        updateAccountProfile(accountId, name, email);
+        return;
       }
       if (message.type === 'approval') return oauth.answer(accountId, String(message.id), message.allow === true);
       if (message.type !== 'response') return;

@@ -46,5 +46,33 @@ export function createRates(ignore: string, known: string[]) {
     return result;
   }
 
-  return { add, get, ignored };
+  function exportState() {
+    return [...usage.entries()].map(([accountId, windows]) => ({
+      accountId,
+      rpm: { ...windows.rpm },
+      rph: { ...windows.rph },
+      rpd: { ...windows.rpd },
+    }));
+  }
+
+  function importState(rows: unknown[]) {
+    usage.clear();
+    for (const value of rows) {
+      if (!value || typeof value !== 'object') continue;
+      const row = value as Record<string, unknown>;
+      if (typeof row.accountId !== 'string' || !row.accountId) continue;
+      const validWindow = (input: unknown): Window | null => {
+        if (!input || typeof input !== 'object') return null;
+        const w = input as Record<string, unknown>;
+        if (![w.start, w.current, w.previous].every((n) => typeof n === 'number' && Number.isFinite(n) && n >= 0)) return null;
+        return { start: w.start as number, current: w.current as number, previous: w.previous as number };
+      };
+      const rpm = validWindow(row.rpm);
+      const rph = validWindow(row.rph);
+      const rpd = validWindow(row.rpd);
+      if (rpm && rph && rpd) usage.set(row.accountId, { rpm, rph, rpd });
+    }
+  }
+
+  return { add, get, ignored, exportState, importState };
 }

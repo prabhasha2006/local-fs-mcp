@@ -1,7 +1,7 @@
 import { createHash, createPublicKey, randomInt } from 'node:crypto';
 import eveloDB from 'evelodb';
 
-export type Account = { accountId: string; code: string; publicKey: string; deviceHash: string };
+export type Account = { accountId: string; code: string; publicKey: string; deviceHash: string; name?: string; email?: string };
 
 const db = new eveloDB({
   directory: process.env.DATA_DIR ?? './data',
@@ -11,6 +11,8 @@ const db = new eveloDB({
         code: { type: String, required: true, min: 12, max: 12 },
         publicKey: { type: String, required: true },
         deviceHash: { type: String, required: true },
+        name: { type: String, max: 80 },
+        email: { type: String, max: 254 },
       },
       indexes: ['code', 'deviceHash'],
       uniqueKeys: ['code', 'deviceHash'],
@@ -71,6 +73,15 @@ const CHARS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
 const newCode = () => Array.from({ length: 12 }, () => CHARS[randomInt(CHARS.length)]).join('');
 
 export const findByCode = (code: string): Account | null => db.findOne('accounts', { code });
+
+/** Profile updates are accepted only from an already authenticated device socket. */
+export function updateAccountProfile(accountId: string, name: string, email: string) {
+  const result = db.edit('accounts', { accountId }, {
+    name: name || undefined,
+    email: email || undefined,
+  });
+  if (result.err) throw new Error(String(result.err));
+}
 
 export function listAccounts(): Account[] {
   const result = db.get<Account>('accounts').all();

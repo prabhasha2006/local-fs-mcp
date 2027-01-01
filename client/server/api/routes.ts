@@ -4,7 +4,7 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { regenerateToken, TOKEN } from '../config.js';
 import { allowCommand, reviewCommand, stop } from '../core/commands.js';
-import { decide, regenerateLink, relayStatus, setRelay } from '../core/relay.js';
+import { decide, regenerateLink, reconnectRelay, relayStatus, setRelay, setRelayProfile } from '../core/relay.js';
 import { redoLastUndone, review, undoLastAccepted } from '../core/staging.js';
 import { save, state } from '../core/store.js';
 
@@ -24,6 +24,20 @@ api.get('/relay', (_req, res) => void res.json(relayStatus()));
 
 api.put('/relay', (req, res) => {
   setRelay(z.object({ enabled: z.boolean() }).parse(req.body).enabled);
+  res.json(relayStatus());
+});
+
+api.post('/relay/reconnect', (_req, res) => {
+  reconnectRelay();
+  res.json(relayStatus());
+});
+
+api.put('/relay/profile', (req, res) => {
+  const profile = z.object({
+    name: z.string().trim().max(80),
+    email: z.string().trim().max(254).refine((value) => !value || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value), 'Enter a valid email address'),
+  }).parse(req.body);
+  setRelayProfile(profile.name, profile.email);
   res.json(relayStatus());
 });
 

@@ -38,9 +38,22 @@ export function createAdmin(online: Map<string, unknown>, waiting: Map<string, {
   const viewers = new Map<Response, string>(); // stream -> session token
   const totals = new Map<string, Record<string, number>>(); // accountId -> tool calls by kind since start
   const rates = createRates(process.env.RATE_IGNORE ?? '', [...new Set(Object.values(KINDS))]);
+  const kinds = [...new Set(Object.values(KINDS))];
   const failures = new Map<string, number>(); // ip -> failed logins in this window
   let allFailures = 0;
   let windowEnds = 0;
+
+  // Expired admin sessions and login-attempt IPs must not accumulate indefinitely.
+  const maintenance = setInterval(() => {
+    const now = Date.now();
+    for (const [session, expires] of sessions) if (expires <= now) sessions.delete(session);
+    if (now >= windowEnds) {
+      failures.clear();
+      allFailures = 0;
+      windowEnds = now + WINDOW_MS;
+    }
+  }, 60_000);
+  maintenance.unref();
 
   const token = (req: Request) =>
     new RegExp(`(?:^|;\\s*)${COOKIE}=([\\w-]+)`).exec(req.get('cookie') ?? '')?.[1] ?? '';
@@ -62,6 +75,9 @@ export function createAdmin(online: Map<string, unknown>, waiting: Map<string, {
       accounts: accounts.map((a) => ({
         ...rates.get(a.accountId),
         id: a.accountId,
+        name: a.name ?? '',
+        email: a.email ?? '',
+        deviceId: a.deviceHash.slice(0, 16),
         link: `${a.code.slice(0, 4)}••••••••`, // never send the whole link code
         online: online.has(a.accountId),
         active: active.get(a.accountId) ?? 0,
@@ -85,7 +101,7 @@ export function createAdmin(online: Map<string, unknown>, waiting: Map<string, {
     last = data;
   }
 
-  router.get('/admin', (_req, res) => {
+  router.get(['/admin', '/admin/', '/admin/devices', '/admin/devices/'], (_req, res) => {
     res.set({ 'Cache-Control': 'no-store', 'X-Frame-Options': 'DENY', 'Referrer-Policy': 'no-referrer' });
     res.sendFile(path.join(import.meta.dirname, '../web/dist/index.html'));
   });
@@ -123,6 +139,71 @@ export function createAdmin(online: Map<string, unknown>, waiting: Map<string, {
   });
 
   router.get('/api/admin/session', (req, res) => void res.sendStatus(valid(token(req)) ? 204 : 401));
+
+  // CSV is a portable backup of rolling rate windows and command totals.
+  router.get('/api/admin/usage.csv', (req, res) => {
+    if (!valid(token(req))) return void res.sendStatus(401);
+    const header = [
+      'accountId', 'rpmStart', 'rpmCurrent', 'rpmPrevious',
+      'rphStart', 'rphCurrent', 'rphPrevious',
+      'rpdStart', 'rpdCurrent', 'rpdPrevious',
+      ...kinds.map((kind) => `count_${kind}`),
+    ];
+    const exportedRates = new Map(rates.exportState().map((item) => [item.accountId, item]));
+    const rows = listAccounts().map((account) => {
+      const rate = exportedRates.get(account.accountId);
+      const empty = { start: 0, current: 0, previous: 0 };
+      const windows = rate ?? { rpm: empty, rph: empty, rpd: empty };
+      const counts = totals.get(account.accountId) ?? {};
+      return [
+        account.accountId,
+        windows.rpm.start, windows.rpm.current, windows.rpm.previous,
+        windows.rph.start, windows.rph.current, windows.rph.previous,
+        windows.rpd.start, windows.rpd.current, windows.rpd.previous,
+        ...kinds.map((kind) => counts[kind] ?? 0),
+      ].join(',');
+    });
+    res.set({
+      'Content-Type': 'text/csv; charset=utf-8',
+      'Content-Disposition': 'attachment; filename="localpilot-usage-backup.csv"',
+    }).send([header.join(','), ...rows].join('\\r\\n'));
+  });
+
+  router.post('/api/admin/usage.csv', express.text({ type: ['text/csv', 'text/plain'], limit: '2mb' }), (req, res) => {
+    if (!valid(token(req))) return void res.sendStatus(401);
+    if (typeof req.body !== 'string' || !req.body.trim()) return void res.status(400).json({ error: 'CSV file is empty' });
+    const lines = req.body.replace(/^\\uFEFF/, '').trim().split(/\\r?\\n/);
+    const header = lines.shift()?.split(',') ?? [];
+    const expected = [
+      'accountId', 'rpmStart', 'rpmCurrent', 'rpmPrevious',
+      'rphStart', 'rphCurrent', 'rphPrevious',
+      'rpdStart', 'rpdCurrent', 'rpdPrevious',
+      ...kinds.map((kind) => `count_${kind}`),
+    ];
+    if (header.join(',') !== expected.join(',')) return void res.status(400).json({ error: 'CSV format does not match this LocalPilot version' });
+    const known = new Set(listAccounts().map((account) => account.accountId));
+    const rateRows: unknown[] = [];
+    const importedTotals = new Map<string, Record<string, number>>();
+    for (const line of lines) {
+      if (!line.trim()) continue;
+      const cells = line.split(',');
+      if (cells.length !== expected.length || !known.has(cells[0])) return void res.status(400).json({ error: 'CSV contains an invalid or unknown account row' });
+      const nums = cells.slice(1).map(Number);
+      if (nums.some((n) => !Number.isFinite(n) || n < 0)) return void res.status(400).json({ error: 'CSV contains invalid numeric values' });
+      rateRows.push({
+        accountId: cells[0],
+        rpm: { start: nums[0], current: nums[1], previous: nums[2] },
+        rph: { start: nums[3], current: nums[4], previous: nums[5] },
+        rpd: { start: nums[6], current: nums[7], previous: nums[8] },
+      });
+      importedTotals.set(cells[0], Object.fromEntries(kinds.map((kind, index) => [kind, nums[9 + index]])));
+    }
+    rates.importState(rateRows);
+    totals.clear();
+    for (const [accountId, counts] of importedTotals) totals.set(accountId, counts);
+    last = '';
+    res.json({ imported: rateRows.length });
+  });
 
   router.get('/api/admin/events', (req, res) => {
     const t = token(req);

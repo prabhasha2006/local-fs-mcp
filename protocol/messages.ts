@@ -11,5 +11,6 @@ export type ServerMessage =
 
 export type ClientMessage =
   | { type: 'auth'; version: number; code: string; signature: string }
+  | { type: 'profile'; name?: string; email?: string }
   | { type: 'approval'; id: string; allow: boolean }
   | { type: 'response'; id: string; status: number; headers: Record<string, string>; body: string };
