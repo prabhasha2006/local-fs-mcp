@@ -122,7 +122,7 @@ export function createAdmin(online: Map<string, { send?: (data: string) => void;
 
   router.get(['/admin', '/admin/', '/admin/devices', '/admin/devices/'], (_req, res) => {
     res.set({ 'Cache-Control': 'no-store', 'X-Frame-Options': 'DENY', 'Referrer-Policy': 'no-referrer' });
-    res.sendFile(path.join(import.meta.dirname, '../web/dist/index.html'));
+    res.sendFile(path.join(process.cwd(), 'web/dist/index.html'));
   });
 
   router.use('/api/admin', (_req, res, next) => {
@@ -185,8 +185,8 @@ export function createAdmin(online: Map<string, { send?: (data: string) => void;
     if (webUpdate.running) return void res.status(409).json({ error: 'A web update is already running' });
 
     webUpdate = { running: true, step: 'Starting update…', output: '', error: '', success: false };
-    const root = path.resolve(import.meta.dirname, '../..');
-    const web = path.join(root, 'server', 'web');
+    const root = path.resolve(process.cwd(), '..');
+    const web = path.join(process.cwd(), 'web');
     res.status(202).json(webUpdate);
 
     void (async () => {

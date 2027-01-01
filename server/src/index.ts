@@ -26,7 +26,7 @@ registrationCleanup.unref();
 
 export const app = express();
 app.set('trust proxy', 'loopback'); // Caddy runs on the same machine
-app.use(express.static(path.join(import.meta.dirname, '../web/dist')));
+app.use(express.static(path.join(process.cwd(), 'web/dist')));
 const admin = createAdmin(online, waiting);
 app.use(admin.router);
 
