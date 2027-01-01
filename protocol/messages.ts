@@ -6,6 +6,7 @@ export type ServerMessage =
   | { type: 'ready'; level: number }
   | { type: 'plan'; level: number }
   | { type: 'account-status'; active: boolean; reason?: string }
+  | { type: 'disconnect'; reason: string }
   | { type: 'ping' } // lets the PC notice a dead connection
   // The panel shows "Allow this client?" with userCode, which must match the sign-in page.
   | { type: 'approve'; id: string; client: string; returnTo: string; userCode: string }

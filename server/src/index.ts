@@ -58,9 +58,23 @@ app.post('/api/device', express.json({ limit: '4kb' }), (req, res) => {
     return void res.status(400).json({ error: 'Invalid request' });
   }
   try {
-    const { code, isNew } = register(publicKey, deviceHash, regenerateLink === true);
-    if (isNew) created.set(key, count + 1); // the cap is on new accounts, not new links
-    res.json({ code });
+    const result = register(publicKey, deviceHash, regenerateLink === true);
+    if (result.keyChanged) {
+      const previous = online.get(result.accountId);
+      if (previous && previous.readyState === previous.OPEN) {
+        previous.send(JSON.stringify({ type: 'disconnect', reason: 'Another LocalPilot instance is taking over this connection.' }));
+        previous.close(4004, 'Replaced by a newer instance');
+      }
+      online.delete(result.accountId);
+      for (const [id, job] of waiting) {
+        if (job.accountId === result.accountId) {
+          waiting.delete(id);
+          job.done({ type: 'response', id, status: 503, headers: {}, body: 'Connection replaced by another LocalPilot instance' });
+        }
+      }
+    }
+    if (result.isNew) created.set(key, count + 1); // the cap is on new accounts, not new links
+    res.json({ code: result.code });
   } catch (error) {
     console.error('[Registration] Failed:', error);
     res.status(400).json({ error: 'Registration failed' });
@@ -123,7 +137,11 @@ sockets.on('connection', (socket) => {
         if (!account || !valid) return socket.close(4003, 'Login failed');
         clearTimeout(timer);
         accountId = account.accountId;
-        online.get(accountId)?.close(4004, 'Replaced');
+        const previous = online.get(accountId);
+        if (previous && previous !== socket && previous.readyState === previous.OPEN) {
+          previous.send(JSON.stringify({ type: 'disconnect', reason: 'Another LocalPilot instance has taken over this connection.' }));
+          previous.close(4004, 'Replaced by a newer instance');
+        }
         online.set(accountId, socket);
         let alive = true;
         socket.on('pong', () => { alive = true; });

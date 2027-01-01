@@ -1,7 +1,6 @@
 /** Connects this PC to LocalPilot Server: registers, logs in, answers relayed MCP requests. */
-import { execFileSync } from 'node:child_process';
-import { createHash, generateKeyPairSync, randomUUID, sign, createPrivateKey, createPublicKey } from 'node:crypto';
-import { existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { createHash, generateKeyPairSync, randomBytes, randomUUID, sign, createPrivateKey, createPublicKey } from 'node:crypto';
+import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import {
@@ -36,25 +35,23 @@ let watchdog: NodeJS.Timeout | undefined;
 let generation = 0; // a newer connect or disconnect cancels older attempts
 
 /** Stable per Windows/Linux install, so reinstalling the app keeps the same account. */
-function machineId() {
-  try {
-    if (process.platform === 'win32') {
-      const out = execFileSync('reg', ['query', 'HKLM\\SOFTWARE\\Microsoft\\Cryptography', '/v', 'MachineGuid'], { encoding: 'utf8', windowsHide: true });
-      const id = /MachineGuid\s+REG_SZ\s+(\S+)/.exec(out)?.[1];
-      if (id) return id;
-    } else if (existsSync('/etc/machine-id')) {
-      return readFileSync('/etc/machine-id', 'utf8').trim();
-    }
-  } catch { /* fall back to a saved random ID */ }
-  saved.deviceId ??= `${os.hostname()}-${randomUUID()}`;
-  return saved.deviceId;
+function deviceSecret() {
+  const sharedDir = process.platform === 'win32'
+    ? path.join(process.env.LOCALAPPDATA ?? os.homedir(), 'LocalPilot')
+    : path.join(os.homedir(), '.local', 'share', 'LocalPilot');
+  const secretFile = path.join(sharedDir, 'device.secret');
+  mkdirSync(sharedDir, { recursive: true });
+  if (!existsSync(secretFile)) {
+    try { writeFileSync(secretFile, randomBytes(32).toString('hex'), { mode: 0o600, flag: 'wx' }); }
+    catch { /* another LocalPilot instance created it concurrently */ }
+  }
+  return readFileSync(secretFile, 'utf8').trim();
 }
-
 /** Creates the account, or gives an existing one a new link. */
 async function register(regenerateLink = false) {
   saved.privateKey ??= generateKeyPairSync('ed25519').privateKey.export({ type: 'pkcs8', format: 'pem' }).toString();
   const publicKey = createPublicKey(createPrivateKey(saved.privateKey)).export({ type: 'spki', format: 'pem' });
-  const deviceHash = createHash('sha256').update(`localpilot:${machineId()}`).digest('hex');
+  const deviceHash = createHash('sha256').update(deviceSecret()).digest('hex');
   const res = await fetch(`${server}/api/device`, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
@@ -178,6 +175,13 @@ async function connect(mayRegister = true) {
       } else if (message.type === 'account-status') {
         banned = !message.active;
         error = banned ? message.reason || 'Your account has been banned.' : '';
+      } else if (message.type === 'disconnect') {
+        online = false;
+        approvals = [];
+        error = message.reason || 'Another LocalPilot instance took over this connection.';
+        clearTimeout(retry);
+        clearTimeout(watchdog);
+        ws.close(4004, 'Replaced');
       } else if (message.type === 'approve') {
         const { id, client, returnTo, userCode } = message;
         approvals = [...approvals, { id, client, returnTo, userCode, expires: Date.now() + 120_000 }];

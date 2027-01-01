@@ -141,26 +141,32 @@ export function listAccounts(): Account[] {
   return result.map((account) => ({ ...account, level: account.level ?? 1 }));
 }
 
-/** One account per device. Normal registration is idempotent; link rotation is explicit. */
-export function register(publicKey: string, deviceHash: string, regenerateLink = false): { code: string; isNew: boolean } {
+/** One account per device. A valid device identity may take over with a new instance key. */
+export function register(publicKey: string, deviceHash: string, regenerateLink = false): { code: string; isNew: boolean; accountId: string; keyChanged: boolean } {
   if (createPublicKey(publicKey).asymmetricKeyType !== 'ed25519') throw new Error('Use an ed25519 key');
   const device = createHash('sha256').update(deviceHash).digest('hex');
   const existing = db.findOne('accounts', { deviceHash: device }) as Account | null;
 
   if (existing) {
-    // A machine ID alone must never authorize replacing the account's signing key.
-    if (existing.publicKey !== publicKey) throw new Error('This device is already registered with a different key. Restore its LocalPilot data to reconnect.');
-    if (!regenerateLink) return { code: existing.code, isNew: false };
-
-    const code = newCode();
-    const result = db.edit('accounts', { deviceHash: device }, { code });
-    if (result.err) throw new Error(String(result.err));
-    return { code, isNew: false };
+    if (regenerateLink) {
+      const code = newCode();
+      const result = db.edit('accounts', { deviceHash: device }, { code, publicKey });
+      if (result.err) throw new Error(String(result.err));
+      return { code, isNew: false, accountId: existing.accountId, keyChanged: existing.publicKey !== publicKey };
+    }
+    if (existing.publicKey !== publicKey) {
+      const result = db.edit('accounts', { deviceHash: device }, { publicKey });
+      if (result.err) throw new Error(String(result.err));
+      return { code: existing.code, isNew: false, accountId: existing.accountId, keyChanged: true };
+    }
+    return { code: existing.code, isNew: false, accountId: existing.accountId, keyChanged: false };
   }
 
   if (regenerateLink) throw new Error('This device has no existing account to regenerate');
   const code = newCode();
   const result = db.create('accounts', { code, publicKey, deviceHash: device, level: 1 });
   if (result.err) throw new Error(String(result.err));
-  return { code, isNew: true };
+  const created = db.findOne('accounts', { deviceHash: device }) as Account | null;
+  if (!created) throw new Error('Could not read newly created account');
+  return { code, isNew: true, accountId: created.accountId, keyChanged: false };
 }
