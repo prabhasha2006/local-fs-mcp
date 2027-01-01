@@ -136,7 +136,7 @@ sockets.on('connection', (socket) => {
       if (message.type === 'profile') {
         const name = typeof message.name === 'string' ? message.name.trim().slice(0, 80) : '';
         const email = typeof message.email === 'string' ? message.email.trim().slice(0, 254) : '';
-        if (email && !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) return;
+        if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return;
         updateAccountProfile(accountId, name, email);
         return;
       }
