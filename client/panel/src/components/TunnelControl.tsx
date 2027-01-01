@@ -121,7 +121,7 @@ export function TunnelControl({ url, run, onError, relay, runRelay }: Props) {
             role="dialog"
             aria-modal="true"
             aria-label="Tunnel"
-            className="flex w-full min-h-[30rem] max-w-lg flex-col space-y-4 rounded-xl border border-white/[0.12] bg-[#101010]/95 p-5 text-sm text-[#bbb] shadow-2xl shadow-black/60 backdrop-blur-xl"
+            className="glow flex w-full min-h-[30rem] max-w-lg flex-col space-y-4 rounded-xl border border-white/[0.12] bg-[#101010]/95 p-5 text-sm text-[#bbb] shadow-2xl shadow-black/60 backdrop-blur-xl"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between">

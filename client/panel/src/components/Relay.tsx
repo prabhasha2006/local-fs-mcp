@@ -132,7 +132,7 @@ export function AccountDetails({ relay }: { relay?: RelayStatus }) {
             role="dialog"
             aria-modal="true"
             aria-label="Account"
-            className="w-full max-w-md space-y-4 rounded-xl border border-white/[0.12] bg-[#101010]/95 p-5 text-sm text-[#bbb] shadow-2xl shadow-black/60 backdrop-blur-xl"
+            className="glow w-full max-w-md space-y-4 rounded-xl border border-white/[0.12] bg-[#101010]/95 p-5 text-sm text-[#bbb] shadow-2xl shadow-black/60 backdrop-blur-xl"
             onClick={(event) => event.stopPropagation()}
           >
             <div className="flex items-center justify-between">
@@ -249,7 +249,7 @@ export function RelayApproval({ relay, run }: { relay: RelayStatus; run: Run }) 
   const decide = (allow: boolean) => run(`/relay/approvals/${encodeURIComponent(request.id)}`, 'POST', { allow });
   return (
     <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/40 p-4 backdrop-blur-md">
-      <div role="alertdialog" aria-modal="true" aria-label="Allow this client?" className="w-full max-w-sm space-y-4 rounded-xl border border-white/[0.12] bg-[#101010]/95 p-5 text-center text-sm text-[#bbb] shadow-2xl shadow-black/60 backdrop-blur-xl">
+      <div role="alertdialog" aria-modal="true" aria-label="Allow this client?" className="glow w-full max-w-sm space-y-4 rounded-xl border border-white/[0.12] bg-[#101010]/95 p-5 text-center text-sm text-[#bbb] shadow-2xl shadow-black/60 backdrop-blur-xl">
         <h2 className="text-base font-semibold text-white break-words">Allow {request.client}?</h2>
         <p>Allow only if the sign-in page shows this code:</p>
         <p className="text-2xl font-semibold tracking-widest text-white">{request.userCode}</p>

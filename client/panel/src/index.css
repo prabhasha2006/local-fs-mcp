@@ -64,6 +64,34 @@ body {
 ::selection { background: #eeeeee; color: #111111; }
 
 @layer components {
+  @property --glow-angle {
+    syntax: "<angle>";
+    inherits: false;
+    initial-value: 0deg;
+  }
+
+  .glow {
+    /* Bright arc travelling along the border */
+    background:
+      linear-gradient(#111, #111) padding-box,
+      conic-gradient(from var(--glow-angle),
+        rgb(255 255 255 / 90%), transparent 25%,
+        transparent 75%, rgb(255 255 255 / 90%)) border-box;
+    /* Soft halo that follows the arc */
+    box-shadow:
+      0 0 0 1px rgb(255 255 255 / 5%),
+      calc(sin(var(--glow-angle)) * 12px) calc(cos(var(--glow-angle)) * -12px) 24px -2px rgb(255 255 255 / 22%);
+    animation: glow-orbit 4s linear infinite;
+  }
+
+  @keyframes glow-orbit {
+    to { --glow-angle: 360deg; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .glow { animation: none; }
+  }
+
   .card {
     @apply rounded-xl border border-white/[0.08] bg-[#111111];
     box-shadow: 0 1px 2px rgb(0 0 0 / 18%);

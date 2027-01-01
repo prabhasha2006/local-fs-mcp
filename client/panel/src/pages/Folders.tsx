@@ -172,7 +172,7 @@ export function Folders({ roots, run, onError, auth }: { roots: Root[]; run: Run
           onMouseDown={(event) => { if (event.target === event.currentTarget) setAllowedFor(null); }}
           onKeyDown={(event) => { if (event.key === 'Escape') setAllowedFor(null); }}>
           <section role="dialog" aria-modal="true" aria-label="Allowed commands"
-            className="flex max-h-[min(680px,85dvh)] w-full max-w-xl flex-col overflow-hidden rounded-2xl border border-white/15 bg-[#111] shadow-2xl">
+            className="glow flex max-h-[min(680px,85dvh)] w-full max-w-xl flex-col overflow-hidden rounded-2xl border border-white/15 bg-[#111] shadow-2xl">
             <header className="flex shrink-0 items-center justify-between border-b border-white/10 px-5 py-4">
               <div className="min-w-0">
                 <h3 className="text-base font-semibold text-white">Allowed commands</h3>
@@ -210,7 +210,7 @@ export function Folders({ roots, run, onError, auth }: { roots: Root[]; run: Run
       {pickerOpen && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/40 p-4 backdrop-blur-md"
           onMouseDown={(event) => { if (event.target === event.currentTarget) setPickerOpen(false); }}>
-          <section className="flex h-[min(680px,85dvh)] w-full max-w-xl flex-col overflow-hidden rounded-2xl border border-white/15 bg-[#111] shadow-2xl">
+          <section className="glow flex h-[min(680px,85dvh)] w-full max-w-xl flex-col overflow-hidden rounded-2xl border border-white/15 bg-[#111] shadow-2xl">
             <header className="flex shrink-0 items-center justify-between border-b border-white/10 px-5 py-4">
               <div className="min-w-0">
                 <h3 className="text-base font-semibold text-white">Select a folder</h3>
