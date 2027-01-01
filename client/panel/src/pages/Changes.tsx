@@ -25,7 +25,8 @@ const relativePath = (filePath: string, roots: Root[]) => {
   : c.base === null ? ['Create', 'border border-emerald-400/30 bg-emerald-400/10 text-emerald-200']
   : ['Edit', 'border border-sky-400/30 bg-sky-400/10 text-sky-200']; */
 const kind = (c: Change) =>
-  c.operation === 'rename' ? ['Edit', 'bg-indigo-400/30 text-indigo-300']
+  c.operation === 'upload' ? ['Create', 'bg-emerald-400/30 text-emerald-300']
+    : c.operation === 'rename' ? ['Edit', 'bg-indigo-400/30 text-indigo-300']
     : c.proposed === null ? ['Delete', 'bg-red-400/30 text-red-300']
     : c.base === null ? ['Create', 'bg-emerald-400/30 text-emerald-300']
       : ['Edit', 'bg-indigo-400/30 text-indigo-300'];
@@ -33,6 +34,7 @@ const Badge = ({ c }: { c: Change }) =>
   <span className={`w-11 shrink-0 rounded px-1 py-0.5 text-center text-xs font-medium ${kind(c)[1]}`}>{kind(c)[0]}</span>;
 
 function DiffSummary({ c }: { c: Change }) {
+  if (c.operation === 'upload') return <span className="text-[11px] tabular-nums text-emerald-300">{Math.ceil((c.size ?? 0) / 1024)} KB</span>;
   const parts = diffLines(c.base ?? '', c.proposed ?? '');
   const count = (value: string) => value ? value.split('\n').length - (value.endsWith('\n') ? 1 : 0) : 0;
   const added = parts.filter((part) => part.added).reduce((total, part) => total + count(part.value), 0);
@@ -63,7 +65,9 @@ function Pending({ c, run }: { c: Change; run: Run }) {
           <DiffSummary c={c} />
         </div>
       </header>
-      {c.operation === 'rename' ? (
+      {c.operation === 'upload' ? (
+        <p className="border-t border-white/[0.08] bg-[#0d0d0d] px-4 py-4 text-sm text-[#999]">New binary file, {c.size?.toLocaleString()} bytes. No text preview.</p>
+      ) : c.operation === 'rename' ? (
         <div className="space-y-2 border-t border-white/[0.08] bg-[#0d0d0d] px-4 py-4 text-sm">
           <p className="text-[#999]">Rename {c.entityType === 'directory' ? 'folder' : 'file'}</p>
           <p className="break-all text-[#ddd]">{c.path}</p>
@@ -194,7 +198,9 @@ function History({ c, roots }: { c: Change; roots: Root[] }) {
             </div>
             {c.reason && <span className="block mt-1"><span className="text-[#777]">Reason</span> {c.reason}</span>}
           </p>
-          {c.operation === 'rename' ? (
+          {c.operation === 'upload' ? (
+            <p className="text-xs text-[#bbb]">Binary file, {c.size?.toLocaleString()} bytes</p>
+          ) : c.operation === 'rename' ? (
             <div className="space-y-2 break-all text-xs text-[#bbb]">
               <p><span className="text-[#777]">From</span> {c.path}</p>
               <p><span className="text-[#777]">To</span> {c.targetPath}</p>

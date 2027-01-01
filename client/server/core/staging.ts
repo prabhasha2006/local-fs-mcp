@@ -1,9 +1,10 @@
 import { randomUUID } from 'node:crypto';
-import { chmodSync, cpSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { chmodSync, cpSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { MAX_BYTES } from '../config.js';
 import { inside, resolveSafe } from './paths.js';
 import { save, state } from './store.js';
+import { download, hashFile, sha256, stagedPath, UPLOAD_DIR } from './upload.js';
 import type { Change } from '../../shared/types.js';
 
 export function readDisk(file: string): string | null {
@@ -77,6 +78,7 @@ export function stageRename(sourcePath: string, targetPath: string) {
 export function stage(file: string, proposed: string | null) {
   if (proposed !== null && Buffer.byteLength(proposed) > MAX_BYTES) throw new Error('Content is larger than 1 MB');
   let change = pending(file);
+  if (change?.operation) throw new Error(`This path has a pending ${change.operation}. Review it first.`);
   const isNew = !change;
   const base = change ? change.base : readDisk(file);
   if (proposed === base) {
@@ -101,6 +103,38 @@ export function stage(file: string, proposed: string | null) {
   return `Proposed (id ${change.id}). Waiting for review in the panel.`;
 }
 
+/** Downloads into the data folder; nothing reaches the target until the change is accepted. */
+export async function stageUpload(targetPath: string, url: string) {
+  const check = () => {
+    const target = resolveSafe(targetPath, true);
+    if (existsSync(target) || pending(target)) throw new Error('File exists or has a pending change; choose a different name.');
+    return target;
+  };
+  check();
+  const data = await download(url);
+  const target = check(); // again: things may have changed during the download
+
+  mkdirSync(UPLOAD_DIR, { recursive: true });
+  // Remove staged files that no change can still use (discarded or cleared from history).
+  const keep = new Set(state.changes.filter((c) => c.status === 'pending' || c.status === 'undone').map((c) => c.id));
+  for (const name of readdirSync(UPLOAD_DIR)) if (!keep.has(name)) rmSync(stagedPath(name), { force: true });
+
+  const change: Change = {
+    id: randomUUID(), operation: 'upload', path: target, entityType: 'file', size: data.length,
+    sha256: sha256(data), base: null, proposed: null, status: 'pending', updatedAt: Date.now(),
+  };
+  writeFileSync(stagedPath(change.id), data, { flag: 'wx' });
+  state.changes.push(change);
+  save();
+  if (autoAccepts(target)) {
+    review(change.id, true, change.updatedAt);
+    change.auto = true;
+    save();
+    return `Saved ${target} (${data.length} bytes) by auto-accept (id ${change.id}).`;
+  }
+  return `Upload proposed: ${target} (${data.length} bytes, id ${change.id}). Not on disk until accepted in the panel.`;
+}
+
 function autoAccepts(file: string) {
   const root = state.roots
     .filter((r) => inside(r.path, file))
@@ -112,7 +146,15 @@ export function review(id: string, accept: boolean, seen: number, reason?: strin
   const change = state.changes.find((c) => c.id === id && c.status === 'pending');
   if (!change) throw new Error('Change is no longer pending');
   if (change.updatedAt !== seen) throw new Error('This proposal changed. Review the new diff first.');
-  if (accept && change.operation === 'rename') {
+  if (change.operation === 'upload') {
+    if (!accept) rmSync(stagedPath(change.id), { force: true });
+    else {
+      const file = resolveSafe(change.path, true);
+      if (file !== change.path || existsSync(file)) throw new Error('A file now exists at this path. Reject this upload.');
+      mkdirSync(path.dirname(file), { recursive: true });
+      movePath(stagedPath(change.id), file);
+    }
+  } else if (accept && change.operation === 'rename') {
     const source = resolveSafe(change.path, true);
     const target = resolveSafe(change.targetPath ?? '', true);
     if (!existsSync(source)) throw new Error('Rename source no longer exists.');
@@ -156,15 +198,19 @@ export function redoLastUndone() {
     const target = resolveSafe(change.targetPath ?? '', true);
     if (!existsSync(file) || existsSync(target)) throw new Error('Rename paths changed since undo. Redo was cancelled.');
     movePath(file, target);
+  } else if (change.operation === 'upload') {
+    if (existsSync(file) || !existsSync(stagedPath(change.id))) throw new Error('Upload paths changed since undo. Redo was cancelled.');
+    mkdirSync(path.dirname(file), { recursive: true });
+    movePath(stagedPath(change.id), file);
   } else {
     if (file !== change.path || readDisk(file) !== change.base) {
       throw new Error('The file has changed since this action was undone. Redo was cancelled to protect newer changes.');
     }
   }
 
-  if (change.operation !== 'rename' && change.proposed === null) {
+  if (!change.operation && change.proposed === null) {
     if (existsSync(file)) rmSync(file);
-  } else if (change.operation !== 'rename') {
+  } else if (!change.operation) {
     mkdirSync(path.dirname(file), { recursive: true });
     const tmp = `${file}.${change.id}.redo.tmp`;
     writeFileSync(tmp, change.proposed ?? '', { flag: 'wx' });
@@ -194,13 +240,19 @@ export function undoLastAccepted() {
     const target = resolveSafe(change.targetPath ?? '', true);
     if (existsSync(file) || !existsSync(target)) throw new Error('Rename paths changed since acceptance. Undo was cancelled.');
     movePath(target, file);
+  } else if (change.operation === 'upload') {
+    if (!existsSync(file) || hashFile(file) !== change.sha256) {
+      throw new Error('The file has changed since this action was accepted. Undo was cancelled to protect newer changes.');
+    }
+    mkdirSync(UPLOAD_DIR, { recursive: true });
+    movePath(file, stagedPath(change.id));
   } else if (file !== change.path || readDisk(file) !== change.proposed) {
     throw new Error('The file has changed since this action was accepted. Undo was cancelled to protect newer changes.');
   }
 
-  if (change.operation !== 'rename' && change.base === null) {
+  if (!change.operation && change.base === null) {
     rmSync(file);
-  } else if (change.operation !== 'rename') {
+  } else if (!change.operation) {
     mkdirSync(path.dirname(file), { recursive: true });
     const tmp = `${file}.${change.id}.undo.tmp`;
     writeFileSync(tmp, change.base ?? '', { flag: 'wx' });

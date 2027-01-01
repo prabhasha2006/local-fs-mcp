@@ -19,7 +19,9 @@ export interface Command {
 }
 export interface Change {
   id: string;
-  operation?: 'rename';
+  operation?: 'rename' | 'upload';
+  size?: number;            // upload only
+  sha256?: string;          // upload only; guards undo and redo
   targetPath?: string;
   entityType?: 'file' | 'directory';
   path: string;

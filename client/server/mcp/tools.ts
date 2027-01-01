@@ -4,7 +4,7 @@ import type { McpServer } from '@modelcontextprotocol/server';
 import { z } from 'zod';
 import { allowed, find, request, stop, wait } from '../core/commands.js';
 import { inside, resolveSafe } from '../core/paths.js';
-import { current, stage, stageRename } from '../core/staging.js';
+import { current, stage, stageRename, stageUpload } from '../core/staging.js';
 import { save, state } from '../core/store.js';
 
 const SKIP = new Set(['node_modules', 'dist', 'build', '.next']);
@@ -66,6 +66,20 @@ export function registerTools(server: McpServer) {
     return text;
   };
 
+  server.registerTool('save_file', {
+    description: 'Save an attached or generated file (image, PDF, zip or other binary, up to 25 MB) to a new file in a shared folder. Pass the file itself as "file"; never write it out as text or base64. Give the path the extension that matches the file type. Needs review in the panel unless auto-accept is on.',
+    inputSchema: z.object({
+      path: file,
+      file: z.object({
+        download_url: z.string(), file_id: z.string(),
+        mime_type: z.string().optional(), file_name: z.string().optional(),
+      }),
+    }),
+    _meta: { 'openai/fileParams': ['file'] }, // ChatGPT fills in "file" with a temporary download link
+  }, async (args: { path: string; file: { download_url: string; mime_type?: string } }) => {
+    const result = await stageUpload(args.path, args.file.download_url);
+    return reply(args.file.mime_type ? `${result}\nType: ${args.file.mime_type}` : result);
+  });
   tool('list_roots', 'Folders you may access', {}, () => JSON.stringify(state.roots));
   tool('list_dir', 'List a folder', { path: file }, (a) =>
     list(resolveSafe(a.path)).map(([n, d]) => (d ? n + '/' : n)).sort().join('\n') || '(empty)');
