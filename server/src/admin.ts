@@ -5,7 +5,7 @@
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 import path from 'node:path';
 import express, { type Request, type Response, type Router } from 'express';
-import { getSetting, listAccounts, setSetting, updateAccountLevel, type Account } from './db.js';
+import { deleteAccount, getSetting, listAccounts, setSetting, updateAccountLevel, updateAccountStatus, type Account } from './db.js';
 import { createRates } from './rates.js';
 
 const SESSION_MS = 12 * 3_600_000;
@@ -35,7 +35,7 @@ function kindsIn(body: string): string[] {
   }
 }
 
-export function createAdmin(online: Map<string, unknown>, waiting: Map<string, { accountId: string }>) {
+export function createAdmin(online: Map<string, { send?: (data: string) => void; close?: (code?: number, reason?: string) => void }>, waiting: Map<string, { accountId: string; done: (reply: { type: 'response'; id: string; status: number; headers: Record<string, string>; body: string }) => void }>) {
   const router: Router = express.Router();
   const sessions = new Map<string, number>(); // token -> expires
   const viewers = new Map<Response, string>(); // stream -> session token
@@ -93,6 +93,8 @@ export function createAdmin(online: Map<string, unknown>, waiting: Map<string, {
         id: a.accountId,
         name: a.name ?? '',
         email: a.email ?? '',
+        enabled: a.active !== false,
+        deactivationReason: a.deactivationReason ?? '',
         deviceId: a.deviceHash.slice(0, 16),
         link: `${a.code.slice(0, 4)}••••••••`, // never send the whole link code
         online: online.has(a.accountId),
@@ -170,6 +172,54 @@ export function createAdmin(online: Map<string, unknown>, waiting: Map<string, {
       last = '';
       res.json({ id: accountId, level });
     } catch { res.status(500).json({ error: 'Could not update account level' }); }
+  });
+
+  router.put('/api/admin/accounts/:id/status', express.json({ limit: '2kb' }), (req, res) => {
+    if (!valid(token(req))) return void res.sendStatus(401);
+    const { active, reason, logout = false } = req.body ?? {};
+    const accountId = String(req.params.id);
+    if (typeof active !== 'boolean' || typeof logout !== 'boolean' || (reason !== undefined && (typeof reason !== 'string' || reason.length > 500))) {
+      return void res.status(400).json({ error: 'Provide an active status and an optional reason of up to 500 characters' });
+    }
+    if (!listAccounts().some((account) => account.accountId === accountId)) return void res.status(404).json({ error: 'Account not found' });
+    try {
+      updateAccountStatus(accountId, active, reason ?? '');
+      const device = online.get(accountId);
+      device?.send?.(JSON.stringify({ type: 'account-status', active, reason: active ? '' : reason ?? '' }));
+      if (!active && logout && device) {
+        online.delete(accountId);
+        device.close?.(4001, 'Account banned');
+      }
+      if (!active) {
+        for (const [id, job] of waiting) if (job.accountId === accountId) {
+          waiting.delete(id);
+          job.done({ type: 'response', id, status: 403, headers: {}, body: JSON.stringify({ error: 'Account deactivated' }) });
+        }
+      }
+      loaded = 0;
+      last = '';
+      res.json({ id: accountId, active, reason: active ? '' : reason ?? '' });
+    } catch { res.status(500).json({ error: 'Could not update account status' }); }
+  });
+
+  router.delete('/api/admin/accounts/:id', (req, res) => {
+    if (!valid(token(req))) return void res.sendStatus(401);
+    const accountId = String(req.params.id);
+    if (!listAccounts().some((account) => account.accountId === accountId)) return void res.status(404).json({ error: 'Account not found' });
+    try {
+      const device = online.get(accountId);
+      online.delete(accountId);
+      device?.close?.(4003, 'Account deleted');
+      for (const [id, job] of waiting) if (job.accountId === accountId) {
+        waiting.delete(id);
+        job.done({ type: 'response', id, status: 403, headers: {}, body: JSON.stringify({ error: 'Account deleted' }) });
+      }
+      deleteAccount(accountId);
+      totals.delete(accountId);
+      loaded = 0;
+      last = '';
+      res.sendStatus(204);
+    } catch { res.status(500).json({ error: 'Could not delete account' }); }
   });
 
   router.get('/api/admin/limits', (req, res) => {

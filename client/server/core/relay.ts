@@ -28,6 +28,7 @@ let socket: WebSocket | undefined;
 let online = false;
 let planLevel = 1;
 let error = '';
+let banned = false;
 let rateLimit: RelayStatus['rateLimit'];
 let delay = 1000;
 let retry: NodeJS.Timeout | undefined;
@@ -132,7 +133,7 @@ async function connect(mayRegister = true) {
   const ws = new WebSocket(`${server.replace(/^http/, 'ws')}/device`);
   socket = ws;
 
-  const lost = (status: number) => {
+  const lost = (status: number, reason = '') => {
     if (mine !== generation) return;
     drop();
     if (status === 4002) return void (error = 'Update LocalPilot to use LocalPilot Server.');
@@ -151,7 +152,7 @@ async function connect(mayRegister = true) {
   };
   watch();
 
-  ws.onclose = (event) => lost(event.code);
+  ws.onclose = (event) => lost(event.code, event.reason);
   ws.onerror = () => {}; // close follows
   ws.onmessage = async (event) => {
     if (mine !== generation) return;
@@ -164,6 +165,7 @@ async function connect(mayRegister = true) {
       } else if (message.type === 'ready') {
         planLevel = Number.isInteger(message.level) && message.level >= 1 ? message.level : 1;
         online = true;
+        banned = false;
         error = '';
         delay = 1000;
         ws.send(JSON.stringify({
@@ -173,11 +175,16 @@ async function connect(mayRegister = true) {
         } satisfies ClientMessage));
       } else if (message.type === 'plan') {
         if (Number.isInteger(message.level) && message.level >= 1) planLevel = message.level;
+      } else if (message.type === 'account-status') {
+        banned = !message.active;
+        error = banned ? message.reason || 'Your account has been banned.' : '';
       } else if (message.type === 'approve') {
         const { id, client, returnTo, userCode } = message;
         approvals = [...approvals, { id, client, returnTo, userCode, expires: Date.now() + 120_000 }];
       } else if (message.type === 'request') {
-        const result = await answer(message);
+        const result = banned
+          ? { type: 'response' as const, id: message.id, status: 403, headers: {}, body: JSON.stringify({ error: 'Account banned', reason: error }) }
+          : await answer(message);
         if (mine === generation) ws.send(JSON.stringify(result));
       }
     } catch {
@@ -192,6 +199,7 @@ export function relayStatus(): RelayStatus {
     enabled: saved.enabled,
     online,
     error,
+    banned,
     url: saved.enabled && saved.code ? `${server}/u/${saved.code}/mcp` : undefined,
     name: saved.name ?? '',
     email: saved.email ?? '',

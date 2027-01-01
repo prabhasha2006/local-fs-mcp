@@ -6,7 +6,7 @@ import type { AuthMode } from '../../../shared/types';
 import type { Run } from '../App';
 import { api } from '../lib/api';
 
-export function AuthControl({ mode, run, onError, hideCopy = false }: { mode: AuthMode; run: Run; onError: (e: Error) => void; hideCopy?: boolean }) {
+export function AuthControl({ mode, run, onError }: { mode: AuthMode; run: Run; onError: (e: Error) => void }) {
   const [copied, setCopied] = useState(false);
 
   const change = (next: AuthMode) => {
@@ -33,17 +33,17 @@ export function AuthControl({ mode, run, onError, hideCopy = false }: { mode: Au
         </span>
         <select className="cursor-pointer h-9.5 min-w-[130px] bg-transparent border-0 pl-0" aria-label="Authentication" value={mode} onChange={(e) => change(e.target.value as AuthMode)}>
           <option value="oauth">OAuth sign-in</option>
-          <option value="bearer">API key header</option>
+          {/* <option value="bearer">API key header</option> */}
           <option value="url">Secret URL</option>
           {/* <option value="none">No auth (unsafe)</option> */}
         </select>
       </div>
-      {mode !== 'none' && !hideCopy && (
+      {mode === 'url' && (
         <button className='secondary' onClick={() => {
           if (confirm('Regenerate the key? Connected clients stop working until you give them the new one.')) run('/token', 'POST', undefined);
         }}><RefreshCw size={15} />Regenerate</button>
       )}
-      {mode !== 'none' && !hideCopy && (
+      {mode === 'url' && (
         <button className='secondary' onClick={copy}>{copied ? 'Copied' : mode === 'url' ? 'Copy secret path' : 'Copy API key'}</button>
       )}
     </div>

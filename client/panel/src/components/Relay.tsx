@@ -6,15 +6,15 @@ import { api } from '../lib/api';
 
 /** The LocalPilot Server tab of the connection popup. */
 export function RelayOption({ relay, run }: { relay: RelayStatus; run: Run }) {
-  const status = !relay.enabled ? 'Off' : relay.online ? 'Connected' : relay.error || 'Connecting…';
+  const status = relay.banned ? 'Banned' : !relay.enabled ? 'Off' : relay.online ? 'Connected' : relay.error || 'Connecting…';
   return (
     <div className="space-y-3">
       <p>No tunnel needed. Requests and file contents pass through the LocalPilot Server.</p>
       <p className="text-[#777]">Limits: 2 MB per message.</p>
       <div className="flex flex-wrap items-center gap-2" role="status" aria-live="polite">
-        <span className={relay.online ? 'inline-flex items-center gap-2 text-emerald-400' : 'inline-flex items-center gap-2 text-amber-400'}>
+        <span className={relay.banned ? 'inline-flex items-center gap-2 text-red-400' : relay.online ? 'inline-flex items-center gap-2 text-emerald-400' : 'inline-flex items-center gap-2 text-amber-400'}>
           {/* <span className={relay.online ? 'h-2 w-2 rounded-full bg-emerald-400' : 'h-2 w-2 rounded-full bg-amber-400'} /> */}
-          <span className="text-white">Status: <b className={relay.online ? 'text-emerald-400' : ''}>{status}</b></span>
+          <span className="text-white">Status: <b className={relay.banned ? 'text-red-400' : relay.online ? 'text-emerald-400' : ''}>{status}</b></span>
         </span>
         {relay.enabled && !relay.online && (
           <button type="button" className="secondary" onClick={() => run('/relay/reconnect', 'POST', {})}>
@@ -22,6 +22,7 @@ export function RelayOption({ relay, run }: { relay: RelayStatus; run: Run }) {
           </button>
         )}
       </div>
+      {relay.banned && <p className="rounded-lg border border-red-400/20 bg-red-400/5 px-3 py-2 text-red-300">{relay.error || 'Your account has been banned.'}</p>}
       {relay.url && <p className="break-all rounded-lg border border-white/10 px-3 py-2 text-white">{relay.url}</p>}
       <div className="flex flex-wrap gap-2">
         <button type="button" onClick={() => run('/relay', 'PUT', { enabled: !relay.enabled })}>

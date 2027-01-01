@@ -72,6 +72,7 @@ app.all('/u/:code/mcp', express.text({ type: '*/*', limit: MAX_MESSAGE_BYTES }),
     return void res.status(401).set('WWW-Authenticate', `Bearer resource_metadata="${metadata}"`)
       .json({ error: 'Sign in required' });
   }
+  if (account.active === false) return void res.status(403).json({ error: 'Account banned', reason: account.deactivationReason ?? '' });
   const rate = admin.check(account.accountId, typeof req.body === 'string' ? req.body : '');
   if (!rate.allowed) return void res.status(429).set('Retry-After', '60').json({
     error: 'Rate limit exceeded', metric: rate.metric, limit: rate.limit, used: rate.used,
@@ -131,7 +132,9 @@ sockets.on('connection', (socket) => {
           send({ type: 'ping' });
         }, 30_000);
         socket.on('close', () => clearInterval(heartbeat));
-        return send({ type: 'ready', level: account.level ?? 1 });
+        send({ type: 'ready', level: account.level ?? 1 });
+        send({ type: 'account-status', active: account.active !== false, reason: account.active === false ? account.deactivationReason ?? '' : '' });
+        return;
       }
       if (message.type === 'profile') {
         const name = typeof message.name === 'string' ? message.name.trim().slice(0, 80) : '';

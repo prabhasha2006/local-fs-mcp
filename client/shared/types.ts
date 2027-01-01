@@ -4,6 +4,7 @@ export interface RelayStatus {
   enabled: boolean;
   online: boolean;
   error: string;
+  banned?: boolean;
   url?: string;
   name?: string;
   email?: string;

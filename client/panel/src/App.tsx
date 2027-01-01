@@ -141,7 +141,7 @@ export function App() {
             </button>
             <TunnelControl url={state.tunnelUrl} mode={state.auth ?? 'oauth'} run={run} onError={fail} relay={relay} runRelay={runRelay} />
             {relay?.enabled && relay.online && <AccountDetails relay={relay} />}
-            <AuthControl mode={state.auth ?? 'oauth'} run={run} onError={fail} hideCopy={Boolean(relay?.enabled)} />
+            <AuthControl mode={state.auth ?? 'oauth'} run={run} onError={fail} />
           </div>
         </div>
       </header>

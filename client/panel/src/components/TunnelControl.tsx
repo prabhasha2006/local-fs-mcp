@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import { Ban } from 'lucide-react';
+import Swal from 'sweetalert2';
 import type { AuthMode, RelayStatus } from '../../../shared/types';
 import type { Run } from '../App';
 import { api } from '../lib/api';
@@ -75,8 +77,9 @@ export function TunnelControl({ url, mode, run, onError, relay, runRelay }: Prop
 
   return (
     <>
+      {relay?.banned && <button type="button" className="inline-flex items-center justify-center text-red-400 hover:text-red-300" aria-label="Account banned" title="Account banned" onClick={() => void Swal.fire({ icon: 'error', title: 'Account banned', text: relay.error || 'Your account has been deactivated.', confirmButtonText: 'OK', background: '#151515', color: '#fff' })}><Ban size={17} /></button>}
       <button type="button" className="secondary group inline-flex items-center gap-2" onClick={show}>
-        {relay && (
+        {relay && !relay.banned && (
           <span
             className={relay.enabled && relay.online ? 'text-emerald-400' : relay.enabled ? 'text-amber-400' : 'text-red-400'}
             role="img"

@@ -117,6 +117,10 @@ export function updateAccountStatus(accountId: string, active: boolean, reason =
     deactivationReason: active ? undefined : reason.slice(0, 500) || undefined,
   });
   if (result.err) throw new Error(String(result.err));
+  if (!active) {
+    const grants = db.delete('grants', { accountId });
+    if (grants.err) throw new Error(String(grants.err));
+  }
 }
 
 export function deleteAccount(accountId: string) {
