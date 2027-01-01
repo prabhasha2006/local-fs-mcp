@@ -4,7 +4,9 @@ using System.Diagnostics;
 using System.IO;
 using System.Net.Http;
 using System.Reflection;
+using System.Text.Json;
 using System.Windows;
+using System.Windows.Threading;
 using System.Windows.Forms;
 using MessageBox = System.Windows.MessageBox;
 
@@ -17,6 +19,10 @@ public partial class MainWindow : Window
     private readonly HttpClient http = new() { Timeout = TimeSpan.FromSeconds(1) };
     private Process? node;
     private NotifyIcon? tray;
+    private readonly DispatcherTimer requestWatcher = new() { Interval = TimeSpan.FromSeconds(1) };
+    private readonly HashSet<string> knownPending = [];
+    private bool hasPendingSnapshot;
+    private bool checkingPending;
     private bool exiting;
 
     private string clientDirectory = "";
@@ -26,7 +32,12 @@ public partial class MainWindow : Window
         InitializeComponent();
         clientDirectory = ResolveClientDirectory();
         SetupTray();
-        Loaded += async (_, _) => await StartAsync();
+        Loaded += async (_, _) =>
+        {
+            await StartAsync();
+            requestWatcher.Tick += async (_, _) => await CheckPendingRequestsAsync();
+            requestWatcher.Start();
+        };
         Closing += HandleClosing;
     }
 
@@ -50,6 +61,7 @@ public partial class MainWindow : Window
             return;
         }
 
+        requestWatcher.Stop();
         StopNode();
         if (tray is not null)
         {
@@ -93,6 +105,36 @@ public partial class MainWindow : Window
             var userData = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "LocalPilot", "WebView2");
             Directory.CreateDirectory(userData);
             await Browser.EnsureCoreWebView2Async(await CoreWebView2Environment.CreateAsync(null, userData));
+            Browser.CoreWebView2.WebMessageReceived += (_, e) =>
+            {
+                try
+                {
+                    using var message = JsonDocument.Parse(e.WebMessageAsJson);
+                    var root = message.RootElement;
+                    if (!root.TryGetProperty("type", out var type) || type.GetString() != "window-action") return;
+                    if (!root.TryGetProperty("action", out var actionElement)) return;
+
+                    switch (actionElement.GetString())
+                    {
+                        case "minimize":
+                            WindowState = WindowState.Minimized;
+                            break;
+                        case "maximize":
+                            WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
+                            break;
+                        case "close":
+                            Close();
+                            break;
+                        case "drag":
+                            if (WindowState == WindowState.Maximized) break;
+                            try { DragMove(); } catch (InvalidOperationException) { }
+                            break;
+                    }
+                }
+                catch (JsonException ex) { Debug.WriteLine("[LocalPilot] Invalid window action: " + ex.Message); }
+            };
+            StateChanged += (_, _) => Browser.CoreWebView2?.PostWebMessageAsJson(
+                $"{{\"type\":\"window-state\",\"maximized\":{(WindowState == WindowState.Maximized).ToString().ToLowerInvariant()}}}");
             Browser.CoreWebView2.Settings.AreDevToolsEnabled = false;
             Browser.CoreWebView2.Settings.AreDefaultContextMenusEnabled = false;
             Browser.Source = new Uri($"http://127.0.0.1:{PanelPort}/");
@@ -135,8 +177,56 @@ var start = new ProcessStartInfo(runtime)
         catch { return false; }
     }
 
-    private void HideToTray()
+    private async Task CheckPendingRequestsAsync()
     {
+        if (checkingPending || exiting) return;
+        checkingPending = true;
+        try
+        {
+            var pending = new HashSet<string>();
+            using (var relayDoc = JsonDocument.Parse(await http.GetStringAsync($"http://127.0.0.1:{PanelPort}/api/relay")))
+            {
+                if (relayDoc.RootElement.TryGetProperty("approvals", out var approvals) && approvals.ValueKind == JsonValueKind.Array)
+                    foreach (var item in approvals.EnumerateArray())
+                        if (item.TryGetProperty("id", out var id)) pending.Add("oauth:" + id.GetString());
+            }
+
+            using (var stateDoc = JsonDocument.Parse(await http.GetStringAsync($"http://127.0.0.1:{PanelPort}/api/state")))
+            {
+                foreach (var key in new[] { "changes", "commands" })
+                {
+                    if (!stateDoc.RootElement.TryGetProperty(key, out var items) || items.ValueKind != JsonValueKind.Array) continue;
+                    foreach (var item in items.EnumerateArray())
+                    {
+                        if (!item.TryGetProperty("id", out var id) || !item.TryGetProperty("status", out var status)) continue;
+                        var value = status.GetString();
+                        if (value == "pending") pending.Add(key + ":" + id.GetString());
+                    }
+                }
+            }
+
+            if (!hasPendingSnapshot)
+            {
+                knownPending.UnionWith(pending);
+                hasPendingSnapshot = true;
+                return;
+            }
+
+            if (pending.Any(id => !knownPending.Contains(id)))
+            {
+                tray?.ShowBalloonTip(2500, "LocalPilot", "A connection or approval request is waiting for your review.", ToolTipIcon.Info);
+                RestoreFromTray();
+            }
+
+            knownPending.Clear();
+            knownPending.UnionWith(pending);
+        }
+        catch (Exception ex) { Debug.WriteLine("[LocalPilot] Pending request check: " + ex.Message); }
+        finally { checkingPending = false; }
+    }
+
+    private void HideToTray()
+    { 
         if (tray is not null) tray.Visible = true;
         Hide();
         tray?.ShowBalloonTip(1200, "LocalPilot", "LocalPilot is still running in the system tray.", ToolTipIcon.Info);

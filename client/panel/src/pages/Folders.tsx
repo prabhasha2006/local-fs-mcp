@@ -72,7 +72,7 @@ export function Folders({ roots, run, onError, auth }: { roots: Root[]; run: Run
         {orderedRoots.map((r) => (
           <div key={r.path} className="space-y-2 border-b border-white/[0.30] pb-3">
             <div className="flex items-start gap-2">
-              <HugeiconsIcon icon={Folder01Icon} size={18} fill="currentColor" className="mt-0.5 shrink-0 text-indigo-400" />
+              <HugeiconsIcon icon={Folder01Icon} size={18} fill="#eee" className="mt-0.5 shrink-0 text-slate-300" />
               <div className="min-w-0 flex-1">
                 <p className="truncate text-[13px] font-medium text-[#eee]" title={name(r.path)}>{name(r.path)}</p>
               </div>
@@ -159,7 +159,7 @@ export function Folders({ roots, run, onError, auth }: { roots: Root[]; run: Run
       </div>
 
       <div className="relative z-10 shrink-0 space-y-0 border-t border-white/[0.08] bg-[#0b0b0b] pt-3">
-        <input className="w-full rounded-none rounded-t-2xl" aria-label="Folder path" placeholder="Paste a folder path" value={dir}
+        <input className="w-full rounded-none rounded-t-2xl border-0 shadow-lg bg-white/10" aria-label="Folder path" placeholder="Paste a folder path" value={dir}
           onChange={(e) => setDir(e.target.value)} />
         <div className="flex gap-0">
           <button className="primary rounded-none rounded-bl-2xl flex-1" disabled={!dir.trim()} onClick={() => { beforeShare.current = roots.map((r) => r.path); share(dir, 'read'); }}>Share read only</button>
@@ -168,7 +168,7 @@ export function Folders({ roots, run, onError, auth }: { roots: Root[]; run: Run
       </div>
 
       {allowedRoot && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm"
+        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/40 p-4 backdrop-blur-md"
           onMouseDown={(event) => { if (event.target === event.currentTarget) setAllowedFor(null); }}
           onKeyDown={(event) => { if (event.key === 'Escape') setAllowedFor(null); }}>
           <section role="dialog" aria-modal="true" aria-label="Allowed commands"
@@ -208,9 +208,9 @@ export function Folders({ roots, run, onError, auth }: { roots: Root[]; run: Run
       )}
 
       {pickerOpen && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm"
+        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/40 p-4 backdrop-blur-md"
           onMouseDown={(event) => { if (event.target === event.currentTarget) setPickerOpen(false); }}>
-          <section className="flex max-h-[min(680px,85dvh)] w-full max-w-xl flex-col overflow-hidden rounded-2xl border border-white/15 bg-[#111] shadow-2xl">
+          <section className="flex h-[min(680px,85dvh)] w-full max-w-xl flex-col overflow-hidden rounded-2xl border border-white/15 bg-[#111] shadow-2xl">
             <header className="flex shrink-0 items-center justify-between border-b border-white/10 px-5 py-4">
               <div className="min-w-0">
                 <h3 className="text-base font-semibold text-white">Select a folder</h3>
@@ -243,7 +243,7 @@ export function Folders({ roots, run, onError, auth }: { roots: Root[]; run: Run
                     <button key={folder} type="button"
                       className="flex w-full !min-h-11 !items-center !justify-start gap-3 !rounded-xl !border-0 !bg-transparent !px-3 !text-left hover:!bg-white/[0.07]"
                       onClick={() => loadPicker(folder)}>
-                      <HugeiconsIcon icon={Folder01Icon} size={19} fill="currentColor" className="shrink-0 text-indigo-400" />
+                      <HugeiconsIcon icon={Folder01Icon} size={19} fill="#eee" className="shrink-0 text-slate-300" />
                       <span className="min-w-0 flex-1 truncate text-sm text-[#ddd]">
                         {pickerDir === 'This PC' ? folder : name(folder)}
                       </span>

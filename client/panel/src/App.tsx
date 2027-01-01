@@ -4,6 +4,7 @@ import { HugeiconsIcon } from '@hugeicons/react';
 import Swal from 'sweetalert2';
 import type { AuthMode, Change, Command, RelayStatus, Root } from '../../shared/types';
 import { AuthControl } from './components/AuthControl';
+import { WindowButtons } from './components/WindowButtons';
 import { AccountDetails, RelayApproval } from './components/Relay';
 import { TunnelControl } from './components/TunnelControl';
 import { api } from './lib/api';
@@ -35,7 +36,7 @@ export function App() {
   const playSound = useCallback((file: string) => {
     if (muted) return;
     const audio = new Audio(`/audio/${file}`);
-    audio.play().catch(() => {});
+    audio.play().catch(() => { });
   }, [muted]);
 
   useEffect(() => {
@@ -139,7 +140,7 @@ export function App() {
 
   const [relay, setRelay] = useState<RelayStatus>();
   useEffect(() => {
-    const load = () => api<RelayStatus>('/relay').then(setRelay).catch(() => {});
+    const load = () => api<RelayStatus>('/relay').then(setRelay).catch(() => { });
     load();
     const timer = setInterval(load, 2000);
     return () => clearInterval(timer);
@@ -166,7 +167,14 @@ export function App() {
   return (
     <div className="flex h-dvh flex-col overflow-hidden px-6">
       {relay && <RelayApproval relay={relay} run={runRelay} />}
-      <header className="shrink-0 border-b border-white/[0.08] bg-[#0b0b0b] py-3">
+      <header
+        className="shrink-0 border-b border-white/[0.08] bg-[#0b0b0b] py-3"
+        onMouseDown={(event) => {
+          if (event.button !== 0 || (event.target as HTMLElement).closest('button, a, input, select, textarea')) return;
+          (window as Window & { chrome?: { webview?: { postMessage: (message: unknown) => void } } })
+            .chrome?.webview?.postMessage({ type: 'window-action', action: 'drag' });
+        }}
+      >
         <div className="mx-auto flex w-full flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-3">
             <div className="flex size-10 items-center justify-center"><img src="/icon.svg" alt="Local Pilot" className="size-10 object-contain" /></div>
@@ -190,6 +198,7 @@ export function App() {
             {relay?.enabled && relay.online && <AccountDetails relay={relay} />}
             <AuthControl mode={state.auth ?? 'oauth'} run={run} onError={fail} />
           </div>
+          <WindowButtons />
         </div>
       </header>
       <main className="mx-auto grid min-h-0 w-full w-full flex-1 items-stretch gap-6 overflow-hidden py-5 lg:grid-cols-[280px_minmax(0,1fr)] lg:gap-10">

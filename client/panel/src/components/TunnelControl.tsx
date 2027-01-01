@@ -116,12 +116,12 @@ export function TunnelControl({ url, run, onError, relay, runRelay }: Props) {
         {!relay?.banned && relay?.enabled && relay.online && <span className="rounded-full border border-emerald-400/20 bg-emerald-400/10 px-2 py-0.5 text-[10px] font-medium text-emerald-300 transition-colors group-hover:border-emerald-400 group-hover:bg-emerald-400 group-hover:text-emerald-950">{relay.planLevel === 2 ? 'Pro Plan' : relay.planLevel === 3 ? 'Business Plan' : 'Free Plan'}</span>}
       </button>
       {open && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4" onClick={() => setOpen(false)}>
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-md" onClick={() => setOpen(false)}>
           <div
             role="dialog"
             aria-modal="true"
             aria-label="Tunnel"
-            className="flex w-full min-h-[30rem] max-w-lg flex-col space-y-4 rounded-xl border border-white/10 bg-[#111] p-5 text-sm text-[#bbb]"
+            className="flex w-full min-h-[30rem] max-w-lg flex-col space-y-4 rounded-xl border border-white/[0.12] bg-[#101010]/95 p-5 text-sm text-[#bbb] shadow-2xl shadow-black/60 backdrop-blur-xl"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between">
