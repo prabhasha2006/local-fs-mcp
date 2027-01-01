@@ -14,16 +14,19 @@
 <link rel="stylesheet" href="https://cdn-uicons.flaticon.com/2.6.0/uicons-regular-rounded/css/uicons-regular-rounded.css">
 <script src="https://cdn.tailwindcss.com/3.4.17"></script>
 <script>tailwind.config={theme:{extend:{colors:{ink:'#0d0e1c',panel:'#161830',line:'#2b2e55',peri:'#8096ff',mint:'#88ffd1',pink:'#ff5cd6',mute:'#a6a9c8'},fontFamily:{sans:['Figtree','system-ui','sans-serif'],display:['"Bricolage Grotesque"','system-ui','sans-serif']}}}}</script>
-<style type="text/tailwindcss">
-  h2{@apply font-display font-bold text-4xl sm:text-5xl tracking-tight}
-  .btn{@apply inline-flex items-center justify-center rounded-full px-6 py-3 font-semibold transition hover:-translate-y-0.5}
-  .wrap{@apply mx-auto max-w-6xl px-6}
-  details{@apply border-b border-line py-5}
-  summary{@apply cursor-pointer font-semibold text-lg}
-  details p{@apply mt-3 text-mute max-w-2xl}
-  :focus-visible{@apply outline outline-2 outline-offset-2 outline-mint}
+<style>
+h2{font-family:'"'"'Bricolage Grotesque'"'"',system-ui,sans-serif;font-weight:700;font-size:2.25rem;line-height:2.5rem;letter-spacing:-.025em}
+.btn{display:inline-flex;align-items:center;justify-content:center;border-radius:9999px;padding:.75rem 1.5rem;font-weight:600;transition:transform .2s}
+.btn:hover{transform:translateY(-.125rem)}
+.wrap{width:100%;max-width:72rem;margin-left:auto;margin-right:auto;padding-left:1.5rem;padding-right:1.5rem}
+details{border-bottom:1px solid #2b2e55;padding:1.25rem 0}
+summary{cursor:pointer;font-weight:600;font-size:1.125rem;line-height:1.75rem}
+details p{margin-top:.75rem;color:#a6a9c8;max-width:42rem}
+:focus-visible{outline:2px solid #88ffd1;outline-offset:2px}
+@media(min-width:640px){h2{font-size:3rem;line-height:1}}
 </style>
 <style>
+@media(min-width:640px){h2{font-size:3rem;line-height:1}}
 body{background-image:radial-gradient(60rem 40rem at 80% -5%,#5d68ff3d,transparent 70%),radial-gradient(40rem 30rem at -10% 35%,#ff5cd61f,transparent 70%)}
 .glow{background-image:radial-gradient(18rem circle at var(--x,-30rem) var(--y,-30rem),#8096ff2e,transparent 70%);border:1px solid #2b2e55}
 .track{display:flex;width:max-content;animation:run 30s linear infinite}.track:hover{animation-play-state:paused}@keyframes run{to{transform:translateX(-50%)}}
