@@ -137,8 +137,15 @@ var start = new ProcessStartInfo(runtime)
 
     private void HideToTray()
     {
+        if (tray is not null) tray.Visible = true;
         Hide();
         tray?.ShowBalloonTip(1200, "LocalPilot", "LocalPilot is still running in the system tray.", ToolTipIcon.Info);
+    }
+
+    public void RestoreFromTray()
+    {
+        if (tray is not null) tray.Visible = true;
+        ShowWindow();
     }
 
     private void ShowWindow() { Show(); WindowState = WindowState.Normal; Activate(); }
