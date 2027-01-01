@@ -2,12 +2,77 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="description" content="LocalPilot lets AI tools work with folders on your PC, with your approval." />
-    <title>LocalPilot Admin Panel</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#090909" />
+    <link rel="icon" type="image/svg+xml" href="https://cdn.evelocore.com/files/Evelocore/projects/localpilot/icon.svg" />
+    <meta name="description" content="LocalPilot connects AI assistants to the files and tools on your computer. Choose what they can access, review changes and stay in control." />
+    <meta name="robots" content="index, follow" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="LocalPilot" />
+    <meta property="og:title" content="LocalPilot — Your AI tools. Your computer." />
+    <meta property="og:description" content="Connect AI assistants to the files and tools on your computer. Choose what they can access, review changes and stay in control." />
+    <title>LocalPilot — Your AI tools. Your computer.</title>
+    <link rel="stylesheet" href="/src/landing.css" />
   </head>
-  <body>
-    <div id="root"></div>
-    <script type="module" src="/src/main.tsx"></script>
+  <body class="min-w-[320px] bg-[#090909] font-sans text-[#eee] antialiased">
+    <header class="flex h-[74px] items-center border-b border-[#242424] px-6 sm:px-[7vw]">
+      <a class="inline-flex items-center gap-2.5 text-[15px] font-semibold tracking-tight text-[#f0f0ec] no-underline" href="/">
+        <img src="https://cdn.evelocore.com/files/Evelocore/projects/localpilot/icon.svg" alt="" class="size-[34px] object-contain" />
+        localpilot <span class="font-normal text-[#777]">/ app</span>
+      </a>
+    </header>
+
+    <main class="mx-auto w-[min(1120px,calc(100%-48px))]">
+      <section class="flex min-h-[620px] flex-col items-start py-24 sm:min-h-[660px] sm:py-28">
+        <span class="font-mono text-[10px] tracking-[.15em] text-[#81817c]">MEET LOCALPILOT</span>
+        <h1 class="mt-6 font-serif text-[clamp(62px,9vw,112px)] font-medium leading-[.9] tracking-[-.065em] text-[#f1f0eb]">
+          Your AI tools.<br /><em class="font-normal text-[#888883]">Your computer.</em>
+        </h1>
+        <p class="mt-8 max-w-[510px] text-base leading-[1.8] text-[#999994]">
+          LocalPilot connects AI assistants to the files and tools on your computer. Choose what they can access, review changes and stay in control.
+        </p>
+        <a class="mt-8 inline-flex min-h-12 items-center gap-7 rounded-[9px] border border-[#eee] bg-[#eee] px-[18px] text-xs font-semibold text-[#090909] no-underline transition hover:bg-white" href="#">
+          Download LocalPilot <span aria-hidden="true" class="text-lg">↘</span>
+        </a>
+        <div class="mt-auto flex items-center gap-3 pt-20 font-mono text-[10px] tracking-[.12em] text-[#686863]">
+          <span class="h-px w-[35px] bg-[#555]"></span>LOCALPILOT · YOUR LOCAL WORKSPACE
+        </div>
+      </section>
+
+      <section class="grid gap-10 border-t border-[#242424] py-16 sm:grid-cols-[.9fr_1.1fr] sm:gap-20 sm:py-20">
+        <div>
+          <span class="font-mono text-[10px] tracking-[.15em] text-[#81817c]">BUILT AROUND CONTROL / 01</span>
+          <h2 class="mt-4 font-serif text-[clamp(38px,5vw,58px)] leading-none tracking-[-.05em]">Work locally.<br />Stay in control.</h2>
+        </div>
+        <div class="grid">
+          <article class="grid grid-cols-[40px_1fr] gap-4 border-b border-[#222] py-5 first:pt-0">
+            <span class="grid size-[34px] place-items-center rounded-[10px] border border-[#303030] text-lg text-[#aaa]" aria-hidden="true">▤</span>
+            <div><h3 class="mb-1 text-sm font-medium text-[#e7e7e2]">Your folders stay yours.</h3><p class="max-w-[440px] text-xs leading-[1.8] text-[#858580]">Choose exactly which folders are available to connected tools. Nothing is shared by default.</p></div>
+          </article>
+          <article class="grid grid-cols-[40px_1fr] gap-4 border-b border-[#222] py-5">
+            <span class="grid size-[34px] place-items-center rounded-[10px] border border-[#303030] text-lg text-[#aaa]" aria-hidden="true">◇</span>
+            <div><h3 class="mb-1 text-sm font-medium text-[#e7e7e2]">Changes stay reviewable.</h3><p class="max-w-[440px] text-xs leading-[1.8] text-[#858580]">Keep visibility over proposed edits and the actions performed through your connection.</p></div>
+          </article>
+          <article class="grid grid-cols-[40px_1fr] gap-4 border-b border-[#222] py-5">
+            <span class="grid size-[34px] place-items-center rounded-[10px] border border-[#303030] text-lg text-[#aaa]" aria-hidden="true">◉</span>
+            <div><h3 class="mb-1 text-sm font-medium text-[#e7e7e2]">Know what is happening.</h3><p class="max-w-[440px] text-xs leading-[1.8] text-[#858580]">See which tools are connected and what they are doing, without losing sight of your workspace.</p></div>
+          </article>
+        </div>
+      </section>
+
+      <section class="grid gap-10 border-t border-[#242424] py-16 sm:grid-cols-2 sm:gap-20 sm:py-[72px]">
+        <div><span class="font-mono text-[10px] tracking-[.15em] text-[#81817c]">THE LOCALPILOT APP / 02</span><h2 class="mt-4 font-serif text-[clamp(38px,5vw,58px)] leading-none tracking-[-.05em]">Your setup.<br />Your workflow.</h2></div>
+        <div class="self-end">
+          <p class="mb-5 max-w-[450px] text-sm leading-[1.8] text-[#999994]">Run LocalPilot on your computer and connect it to your AI tools. Manage folder access, review file changes and run supported commands from one place.</p>
+          <a class="inline-flex items-center gap-2 text-xs text-[#e5e5df] no-underline hover:text-white" href="#">Download LocalPilot <span aria-hidden="true">→</span></a>
+        </div>
+      </section>
+
+      <footer class="flex min-h-[90px] flex-wrap items-center justify-between gap-5 border-t border-[#242424] py-6 font-mono text-[9px] tracking-[.1em] text-[#62625d]">
+        <a class="inline-flex items-center gap-2.5 font-sans text-[13px] font-semibold tracking-tight text-[#f0f0ec] no-underline" href="/"><img src="https://cdn.evelocore.com/files/Evelocore/projects/localpilot/icon.svg" alt="" class="size-[30px] object-contain" />localpilot</a>
+        <span>TOOLS WITH CLEAR BOUNDARIES.</span><span>© 2027 LOCALPILOT</span>
+      </footer>
+    </main>
   </body>
 </html>
+
