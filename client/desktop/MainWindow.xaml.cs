@@ -74,7 +74,9 @@ public partial class MainWindow : Window
     }
     private void SetupTray()
     {
-        tray = new NotifyIcon { Text = "LocalPilot", Icon = new System.Drawing.Icon(Path.Combine(AppContext.BaseDirectory, "icon.ico")), Visible = true };
+        // Read the embedded copy so startup does not depend on the installer shipping a loose icon file.
+        using var iconStream = System.Windows.Application.GetResourceStream(new Uri("pack://application:,,,/icon.ico")).Stream;
+        tray = new NotifyIcon { Text = "LocalPilot", Icon = new System.Drawing.Icon(iconStream), Visible = true };
         var menu = new ContextMenuStrip();
         menu.Items.Add("Open LocalPilot", null, (_, _) => ShowWindow());
         var startup = new ToolStripMenuItem("Start with Windows") { CheckOnClick = true, Checked = IsStartupEnabled() };
