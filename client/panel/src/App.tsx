@@ -98,6 +98,9 @@ export function App() {
   }, []);
   const runRelay: Run = (url, method, body) => {
     setError('');
+    if (url === '/relay' && method === 'PUT' && (body as { enabled?: boolean }).enabled === false) {
+      setRelay((current) => current ? { ...current, enabled: false, online: false, error: '' } : current);
+    }
     api<RelayStatus>(url, method, body).then(setRelay).catch(fail);
   };
   const approvalId = relay?.approvals[0]?.id;

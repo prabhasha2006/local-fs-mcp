@@ -76,12 +76,12 @@ export function TunnelControl({ url, mode, run, onError, relay, runRelay }: Prop
   return (
     <>
       <button type="button" className="secondary group inline-flex items-center gap-2" onClick={show}>
-        {relay?.enabled && (
+        {relay && (
           <span
-            className={relay.online ? 'text-emerald-400' : 'text-amber-400'}
+            className={relay.enabled && relay.online ? 'text-emerald-400' : relay.enabled ? 'text-amber-400' : 'text-red-400'}
             role="img"
-            aria-label={`Cloud connection: ${relay.online ? 'Connected' : relay.error || 'Reconnecting…'}`}
-            title={`Cloud connection: ${relay.online ? 'Connected' : relay.error || 'Reconnecting…'}`}
+            aria-label={`Cloud connection: ${!relay.enabled ? 'Disconnected' : relay.online ? 'Connected' : relay.error || 'Reconnecting…'}`}
+            title={`Cloud connection: ${!relay.enabled ? 'Disconnected' : relay.online ? 'Connected' : relay.error || 'Reconnecting…'}`}
           >
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="size-4">
               <path d="M6.5 19h11a4.5 4.5 0 0 0 .6-8.96A6.5 6.5 0 0 0 5.7 8.2 5.5 5.5 0 0 0 6.5 19Z" />

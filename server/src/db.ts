@@ -1,7 +1,7 @@
 import { createHash, createPublicKey, randomInt } from 'node:crypto';
 import eveloDB from 'evelodb';
 
-export type Account = { accountId: string; code: string; publicKey: string; deviceHash: string; name?: string; email?: string; level?: number };
+export type Account = { accountId: string; code: string; publicKey: string; deviceHash: string; name?: string; email?: string; level?: number; active?: boolean; deactivationReason?: string };
 
 const db = new eveloDB({
   directory: process.env.DATA_DIR ?? './data',
@@ -14,6 +14,8 @@ const db = new eveloDB({
         name: { type: String, max: 80 },
         email: { type: String, max: 254 },
         level: { type: Number },
+        active: { type: Boolean },
+        deactivationReason: { type: String, max: 500 },
       },
       indexes: ['code', 'deviceHash'],
       uniqueKeys: ['code', 'deviceHash'],
@@ -107,6 +109,26 @@ export function setSetting(key: string, value: string) {
 export function updateAccountLevel(accountId: string, level: number) {
   const result = db.edit('accounts', { accountId }, { level });
   if (result.err) throw new Error(String(result.err));
+}
+
+export function updateAccountStatus(accountId: string, active: boolean, reason = '') {
+  const result = db.edit('accounts', { accountId }, {
+    active,
+    deactivationReason: active ? undefined : reason.slice(0, 500) || undefined,
+  });
+  if (result.err) throw new Error(String(result.err));
+}
+
+export function deleteAccount(accountId: string) {
+  const grants = db.delete('grants', { accountId });
+  if (grants.err) throw new Error(String(grants.err));
+  const result = db.delete('accounts', { accountId });
+  if (result.err) throw new Error(String(result.err));
+}
+
+export function findByDeviceHash(deviceHash: string): Account | null {
+  const hash = createHash('sha256').update(deviceHash).digest('hex');
+  return db.findOne('accounts', { deviceHash: hash });
 }
 
 export function listAccounts(): Account[] {

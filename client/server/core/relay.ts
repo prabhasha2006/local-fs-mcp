@@ -146,8 +146,8 @@ async function connect(mayRegister = true) {
   };
   const watch = () => {
     clearTimeout(watchdog);
-    // The server pings every 30 s. A failed close handshake can take long, so do not wait for it.
-    watchdog = setTimeout(() => lost(1006), 75_000);
+    // The server sends an application ping every 30 s. Allow 15 s for network delay.
+    watchdog = setTimeout(() => lost(1006), 45_000);
   };
   watch();
 
