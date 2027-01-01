@@ -4,7 +4,7 @@ import { HugeiconsIcon } from '@hugeicons/react';
 import Swal from 'sweetalert2';
 import type { AuthMode, Change, Command, RelayStatus, Root } from '../../shared/types';
 import { AuthControl } from './components/AuthControl';
-import { RelayApproval } from './components/Relay';
+import { AccountDetails, RelayApproval } from './components/Relay';
 import { TunnelControl } from './components/TunnelControl';
 import { api } from './lib/api';
 import { Changes } from './pages/Changes';
@@ -137,6 +137,7 @@ export function App() {
               <HugeiconsIcon icon={muted ? VolumeMute02Icon : VolumeHighIcon} size={18} />
             </button>
             <TunnelControl url={state.tunnelUrl} mode={state.auth ?? 'oauth'} run={run} onError={fail} relay={relay} runRelay={runRelay} />
+            <AccountDetails relay={relay} />
             <AuthControl mode={state.auth ?? 'oauth'} run={run} onError={fail} hideCopy={Boolean(relay?.enabled)} />
           </div>
         </div>

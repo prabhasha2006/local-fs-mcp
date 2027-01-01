@@ -6,13 +6,7 @@ import { api } from '../lib/api';
 
 /** The LocalPilot Server tab of the connection popup. */
 export function RelayOption({ relay, run }: { relay: RelayStatus; run: Run }) {
-  const [name, setName] = useState(relay.name ?? '');
-  const [email, setEmail] = useState(relay.email ?? '');
   const status = !relay.enabled ? 'Off' : relay.online ? 'Connected' : relay.error || 'Connecting…';
-  useEffect(() => {
-    setName(relay.name ?? '');
-    setEmail(relay.email ?? '');
-  }, [relay.name, relay.email]);
   return (
     <div className="space-y-3">
       <p>No tunnel needed. Requests and file contents pass through the LocalPilot Server.</p>
@@ -48,6 +42,115 @@ export function RelayOption({ relay, run }: { relay: RelayStatus; run: Run }) {
         )}
       </div>
     </div>
+  );
+}
+
+/** Account details and plan popup, opened from the header's user icon. */
+export function AccountDetails({ relay }: { relay?: RelayStatus }) {
+  const [open, setOpen] = useState(false);
+  const [name, setName] = useState(relay?.name ?? '');
+  const [email, setEmail] = useState(relay?.email ?? '');
+
+  useEffect(() => {
+    setName(relay?.name ?? '');
+    setEmail(relay?.email ?? '');
+  }, [relay?.name, relay?.email]);
+
+  const level = relay?.planLevel ?? 1;
+  const plan = level === 2 ? 'Pro Plan' : level === 3 ? 'Business Plan' : 'Free Plan';
+
+  return (
+    <>
+      <button
+        type="button"
+        className="secondary !size-9 !min-h-0 !justify-center !rounded-full !p-0"
+        title="Account"
+        aria-label="Account"
+        onClick={() => setOpen(true)}
+      >
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="size-[18px]">
+          <circle cx="12" cy="8" r="3.5" />
+          <path d="M5 20a7 7 0 0 1 14 0" />
+        </svg>
+      </button>
+      {open && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4" onClick={() => setOpen(false)}>
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Account"
+            className="w-full max-w-md space-y-4 rounded-xl border border-white/10 bg-[#111] p-5 text-sm text-[#bbb]"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <div className="flex items-center justify-between">
+              <h2 className="text-base font-semibold text-white">Account</h2>
+              <button type="button" className="secondary !px-3 !py-1.5" onClick={() => setOpen(false)}>Close</button>
+            </div>
+            <section className="flex items-center justify-between gap-3 rounded-lg border border-white/10 p-4">
+              <div>
+                <p className="text-xs text-[#777]">Current plan</p>
+                <p className="mt-1 font-semibold text-white">{relay?.enabled && relay.online ? plan : 'Not connected'}</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => void Swal.fire({ icon: 'info', title: 'Upgrade coming soon', text: 'Plan upgrades will be available here soon.', confirmButtonText: 'OK', background: '#151515', color: '#fff' })}
+              >
+                Upgrade
+              </button>
+            </section>
+            <form
+              className="space-y-2 rounded-lg border border-white/10 p-3"
+              onSubmit={async (event) => {
+                event.preventDefault();
+                try {
+                  await api('/relay/profile', 'PUT', { name: name.trim(), email: email.trim() });
+                  await Swal.fire({
+                    toast: true,
+                    position: 'top-end',
+                    icon: 'success',
+                    title: 'Saved',
+                    showConfirmButton: false,
+                    timer: 1600,
+                    timerProgressBar: true,
+                  });
+                } catch (error) {
+                  await Swal.fire({
+                    icon: 'error',
+                    title: 'Could not save',
+                    text: error instanceof Error ? error.message : 'Please try again.',
+                    confirmButtonText: 'OK',
+                    background: '#151515',
+                    color: '#fff',
+                  });
+                }
+              }}
+            >
+              <p className="font-medium text-white">Optional account details</p>
+              <input
+                className="w-full rounded-lg border border-white/10 bg-transparent px-3 py-2 text-white"
+                aria-label="Account name"
+                placeholder="Name (optional)"
+                maxLength={80}
+                value={name}
+                onChange={(event) => setName(event.target.value)}
+              />
+              <input
+                className="w-full rounded-lg border border-white/10 bg-transparent px-3 py-2 text-white"
+                aria-label="Account email"
+                placeholder="Email (optional)"
+                type="email"
+                maxLength={254}
+                value={email}
+                onChange={(event) => setEmail(event.target.value)}
+              />
+              <button type="submit" className="secondary">Save details</button>
+              <p className="text-xs text-[#777]">Both fields are optional. Stored with your LocalPilot Server account and can be changed or cleared at any time.</p>
+              {relay?.deviceId && <p className="break-all text-xs text-[#777]">Device ID: {relay.deviceId}</p>}
+            </form>
+          </div>
+        </div>
+      )}
+    </>
   );
 }
 
