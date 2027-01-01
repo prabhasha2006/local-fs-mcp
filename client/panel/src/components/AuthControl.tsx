@@ -31,7 +31,7 @@ export function AuthControl({ mode, run, onError, hideCopy = false }: { mode: Au
         <span className="pl-2 flex size-9 shrink-0 items-center justify-center" title="Authentication" aria-label="Authentication">
           <HugeiconsIcon icon={Key01Icon} size={17} />
         </span>
-        <select className="cursor-pointer h-9.5 min-w-[190px] bg-transparent border-0 pl-0" aria-label="Authentication" value={mode} onChange={(e) => change(e.target.value as AuthMode)}>
+        <select className="cursor-pointer h-9.5 min-w-[130px] bg-transparent border-0 pl-0" aria-label="Authentication" value={mode} onChange={(e) => change(e.target.value as AuthMode)}>
           <option value="oauth">OAuth sign-in</option>
           <option value="bearer">API key header</option>
           <option value="url">Secret URL</option>
