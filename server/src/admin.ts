@@ -2,6 +2,7 @@
  * Read-only admin panel API: accounts and their in-progress relay requests.
  * Disabled unless ADMIN_PASSKEY is set.
  */
+import { spawn } from 'node:child_process';
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 import path from 'node:path';
 import express, { type Request, type Response, type Router } from 'express';
@@ -157,6 +158,55 @@ export function createAdmin(online: Map<string, { send?: (data: string) => void;
   });
 
   router.get('/api/admin/session', (req, res) => void res.sendStatus(valid(token(req)) ? 204 : 401));
+
+  let webUpdate = { running: false, step: 'Idle', output: '', error: '', success: false };
+  const runUpdateCommand = (command: string, args: string[], cwd: string) => new Promise<void>((resolve, reject) => {
+    const child = spawn(command, args, { cwd, shell: process.platform === 'win32', windowsHide: true });
+    child.stdout.on('data', (data: Buffer) => { webUpdate.output = (webUpdate.output + data.toString()).slice(-20_000); });
+    child.stderr.on('data', (data: Buffer) => { webUpdate.output = (webUpdate.output + data.toString()).slice(-20_000); });
+    child.on('error', reject);
+    child.on('close', (code) => code === 0 ? resolve() : reject(new Error(`${command} exited with code ${code ?? 'unknown'}`)));
+  });
+
+  router.get('/api/admin/update-web', (req, res) => {
+    if (!valid(token(req))) return void res.sendStatus(401);
+    res.json(webUpdate);
+  });
+
+  router.post('/api/admin/update-web/dismiss', (req, res) => {
+    if (!valid(token(req))) return void res.sendStatus(401);
+    if (webUpdate.running) return void res.status(409).json({ error: 'Cannot dismiss an update while it is running' });
+    webUpdate = { running: false, step: 'Idle', output: '', error: '', success: false };
+    res.sendStatus(204);
+  });
+
+  router.post('/api/admin/update-web', (req, res) => {
+    if (!valid(token(req))) return void res.sendStatus(401);
+    if (webUpdate.running) return void res.status(409).json({ error: 'A web update is already running' });
+
+    webUpdate = { running: true, step: 'Starting update…', output: '', error: '', success: false };
+    const root = path.resolve(import.meta.dirname, '../..');
+    const web = path.join(root, 'server', 'web');
+    res.status(202).json(webUpdate);
+
+    void (async () => {
+      try {
+        webUpdate.step = 'Pulling latest changes';
+        await runUpdateCommand('git', ['pull'], root);
+        webUpdate.step = 'Installing dependencies';
+        await runUpdateCommand('npm', ['i'], web);
+        webUpdate.step = 'Building web panel';
+        await runUpdateCommand('npm', ['run', 'build'], web);
+        webUpdate.step = 'Update completed';
+        webUpdate.success = true;
+      } catch (error) {
+        webUpdate.step = 'Update failed';
+        webUpdate.error = error instanceof Error ? error.message : 'Update failed';
+      } finally {
+        webUpdate.running = false;
+      }
+    })();
+  });
 
   router.put('/api/admin/accounts/:id/level', express.json({ limit: '1kb' }), (req, res) => {
     if (!valid(token(req))) return void res.sendStatus(401);

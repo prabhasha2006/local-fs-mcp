@@ -1,4 +1,4 @@
-import { Activity, ArrowDownToLine, ArrowUpFromLine, Ban, CircleHelp, Command, Eye, FilePlus, FileSymlink, LogOut, Moon, Monitor, Pencil, Radio, RefreshCw, ShieldCheck, Sun, SquareTerminal, Terminal, Trash2, Users } from 'lucide-react';
+import { Activity, ArrowDownToLine, ArrowUpFromLine, Ban, CircleHelp, Command, Eye, FilePlus, FileSymlink, LogOut, Moon, Monitor, Pencil, Radio, RefreshCw, ShieldCheck, Sun, SquareTerminal, Terminal, Trash2, Users, X } from 'lucide-react';
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 
 type Row = {
@@ -51,6 +51,7 @@ export function Admin({ devicesPage = false }: { devicesPage?: boolean }) {
   const [savingAccount, setSavingAccount] = useState<string | null>(null);
   const [banDialog, setBanDialog] = useState<{ row: Row; reason: string; error: string } | null>(null);
   const [limitMessage, setLimitMessage] = useState('');
+  const [webUpdate, setWebUpdate] = useState<{ running: boolean; step: string; output: string; error: string; success: boolean } | null>(null);
   const [dark, setDark] = useState(() => localStorage.getItem('lp-admin-theme') !== 'light');
 
   useEffect(() => {
@@ -181,6 +182,39 @@ export function Admin({ devicesPage = false }: { devicesPage?: boolean }) {
     } finally { setSavingAccount(null); }
   }
 
+  async function dismissWebUpdate() {
+    const response = await fetch('/api/admin/update-web/dismiss', { method: 'POST' });
+    if (response.ok) setWebUpdate(null);
+    else window.alert('Could not dismiss the update status.');
+  }
+
+  async function updateWeb() {
+    if (webUpdate?.running || !window.confirm('Update the web panel from Git and rebuild it now?')) return;
+    try {
+      const response = await fetch('/api/admin/update-web', { method: 'POST' });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(result.error ?? 'Could not start web update');
+      setWebUpdate(result);
+    } catch (error) {
+      window.alert(error instanceof Error ? error.message : 'Could not start web update');
+    }
+  }
+
+  useEffect(() => {
+    if (view !== 'live') return;
+    let timer: ReturnType<typeof setInterval> | undefined;
+    const refresh = async () => {
+      const response = await fetch('/api/admin/update-web').catch(() => null);
+      if (!response?.ok) return;
+      const result = await response.json();
+      setWebUpdate(result);
+      if (!result.running && timer) clearInterval(timer);
+    };
+    void refresh();
+    timer = setInterval(() => void refresh(), 1500);
+    return () => { if (timer) clearInterval(timer); };
+  }, [view]);
+
   async function logout() {
     await fetch('/api/admin/logout', { method: 'POST' });
     setRows(null);
@@ -219,13 +253,21 @@ export function Admin({ devicesPage = false }: { devicesPage?: boolean }) {
     <div className={(dark ? 'dark ' : '') + 'min-h-screen bg-white text-[#0b0b0b] transition-colors dark:bg-[#0b0b0b] dark:text-[#f3f3ef]'}>
       <header className="sticky top-0 z-20 flex h-[70px] items-center justify-between border-b border-[#e5e5e5] bg-white/90 px-4 backdrop-blur-xl dark:border-[#292929] dark:bg-[#0b0b0b]/90 sm:px-8 lg:px-12">
         <a className="flex items-center gap-3 text-sm font-semibold tracking-tight text-inherit no-underline" href="/"><span className="grid size-9 place-items-center rounded-xl bg-[#0b0b0b] text-white dark:bg-white dark:text-black"><Command size={18} /></span>localpilot <span className="font-normal text-[#888]">/ server</span></a>
-        <div className="flex items-center gap-2 sm:gap-4"><a href={devicesPage ? '/admin' : '/admin/devices'} className="hidden text-xs text-[#666] no-underline hover:text-black dark:text-[#aaa] dark:hover:text-white sm:inline">{devicesPage ? 'Overview' : 'Devices'}</a><ThemeToggle dark={dark} onToggle={() => setDark(!dark)} /><button onClick={logout} title="Sign out" className="inline-flex h-10 items-center gap-2 rounded-full border border-[#ddd] px-3 text-xs text-[#333] hover:bg-[#f4f4f4] dark:border-[#383838] dark:text-[#ddd] dark:hover:bg-[#202020]"><LogOut size={15} /><span className="hidden sm:inline">Sign out</span></button></div>
+        <div className="flex items-center gap-2 sm:gap-4">{!devicesPage && <button type="button" onClick={() => void updateWeb()} disabled={!!webUpdate?.running} className="inline-flex h-10 items-center gap-2 rounded-full border border-[#d8d8d8] px-4 text-xs font-medium hover:bg-[#f4f4f4] disabled:opacity-50 dark:border-[#383838] dark:hover:bg-[#202020]"><RefreshCw size={14} className={webUpdate?.running ? 'animate-spin' : ''} />{webUpdate?.running ? 'Updating…' : 'Update Web'}</button>}<a href={devicesPage ? '/admin' : '/admin/devices'} className="hidden text-xs text-[#666] no-underline hover:text-black dark:text-[#aaa] dark:hover:text-white sm:inline">{devicesPage ? 'Overview' : 'Devices'}</a><ThemeToggle dark={dark} onToggle={() => setDark(!dark)} /><button onClick={logout} title="Sign out" className="inline-flex h-10 items-center gap-2 rounded-full border border-[#ddd] px-3 text-xs text-[#333] hover:bg-[#f4f4f4] dark:border-[#383838] dark:text-[#ddd] dark:hover:bg-[#202020]"><LogOut size={15} /><span className="hidden sm:inline">Sign out</span></button></div>
       </header>
 
       <main className="mx-auto w-[min(1280px,calc(100%-32px))] pb-10 sm:w-[min(1280px,calc(100%-64px))]">
         <section className="flex flex-col justify-between gap-6 py-14 sm:flex-row sm:items-end sm:py-20">
           <div><span className={eyebrow}>{devicesPage ? 'ACCOUNTS / 02' : 'OVERVIEW / 01'}</span><h1 className="mt-4 font-serif text-5xl font-medium leading-none tracking-[-.055em] sm:text-7xl">{devicesPage ? 'Connected devices.' : 'Control, at a glance.'}</h1><p className={'mt-5 max-w-xl text-sm leading-7 sm:text-base ' + muted}>{devicesPage ? 'Browse every account linked to this LocalPilot server.' : 'Monitor your connected devices, request activity and server usage in real time.'}</p></div>
         </section>
+
+        {!devicesPage && webUpdate && (webUpdate.running || webUpdate.error) && <section className={panel + ' mb-8 p-5 sm:p-6'}>
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div><span className={eyebrow}>WEB DEPLOYMENT</span><p className="mt-2 text-sm font-medium">{webUpdate.step}</p>{webUpdate.error && <p className="mt-1 text-xs text-red-600 dark:text-red-400">{webUpdate.error}</p>}{webUpdate.success && <p className="mt-1 text-xs text-emerald-600 dark:text-emerald-400">The web panel was rebuilt successfully.</p>}</div>
+            <div className="flex items-center gap-2"><span className={'rounded-full border px-3 py-1.5 text-[11px] ' + (webUpdate.running ? 'border-amber-500/40 text-amber-700 dark:text-amber-300' : webUpdate.success ? 'border-emerald-500/40 text-emerald-700 dark:text-emerald-300' : webUpdate.error ? 'border-red-500/40 text-red-700 dark:text-red-300' : 'border-[#ddd] text-[#777] dark:border-[#383838]')}>{webUpdate.running ? 'Running' : webUpdate.success ? 'Complete' : webUpdate.error ? 'Failed' : 'Idle'}</span>{!webUpdate.running && <button type="button" onClick={() => void dismissWebUpdate()} title="Dismiss" aria-label="Dismiss update status" className="grid size-8 place-items-center rounded-full text-[#777] hover:bg-[#f0f0f0] dark:hover:bg-[#242424]"><X size={15} /></button>}</div>
+          </div>
+          {webUpdate.output && <pre className="mt-4 max-h-56 overflow-auto whitespace-pre-wrap break-words rounded-lg bg-[#f5f5f5] p-3 font-mono text-[11px] leading-5 text-[#555] dark:bg-[#171717] dark:text-[#bbb]">{webUpdate.output}</pre>}
+        </section>}
 
         {!devicesPage && <section className={panel + ' grid grid-cols-1 overflow-hidden sm:grid-cols-2 lg:grid-cols-4'} aria-label="Server overview">
           <Metric label="Connected devices" value={online} detail={'Out of ' + list.length + ' registered accounts'} icon={Users} />
