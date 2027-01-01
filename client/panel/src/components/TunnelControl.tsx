@@ -51,13 +51,13 @@ export function TunnelControl({ url, mode, run, onError, relay, runRelay }: Prop
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState('');
   const [copied, setCopied] = useState(false);
-  const [option, setOption] = useState<Option | 'localpilot'>('devtunnels');
+  const [option, setOption] = useState<Option | 'localpilot'>('localpilot');
   const selected = OPTIONS[option === 'localpilot' ? 'devtunnels' : option];
   const relayUrl = relay?.enabled ? relay.url : undefined;
 
   const show = () => {
     setDraft(url ?? '');
-    setOption(relay?.enabled ? 'localpilot' : optionFor(url));
+    setOption('localpilot');
     setOpen(true);
   };
 
@@ -83,11 +83,20 @@ export function TunnelControl({ url, mode, run, onError, relay, runRelay }: Prop
             role="dialog"
             aria-modal="true"
             aria-label="Tunnel"
-            className="w-full max-w-md space-y-4 rounded-xl border border-white/10 bg-[#111] p-5 text-sm text-[#bbb]"
+            className="w-full max-w-lg space-y-4 rounded-xl border border-white/10 bg-[#111] p-5 text-sm text-[#bbb]"
             onClick={(e) => e.stopPropagation()}
           >
             <h2 className="text-base font-semibold text-white">Connection</h2>
             <div className="flex flex-nowrap gap-2">
+              <button
+                type="button"
+                className={option === 'localpilot' ? '!bg-white !text-black !border-white hover:!bg-white' : 'secondary'}
+                aria-pressed={option === 'localpilot'}
+                disabled={!relay}
+                onClick={() => setOption('localpilot')}
+              >
+                LocalPilot Server
+              </button>
               {(Object.keys(OPTIONS) as Option[]).map((key) => (
                 <button
                   key={key}
@@ -99,15 +108,6 @@ export function TunnelControl({ url, mode, run, onError, relay, runRelay }: Prop
                   {OPTIONS[key].label}
                 </button>
               ))}
-              <button
-                type="button"
-                className={option === 'localpilot' ? '!bg-white !text-black !border-white hover:!bg-white' : 'secondary'}
-                aria-pressed={option === 'localpilot'}
-                disabled={!relay}
-                onClick={() => setOption('localpilot')}
-              >
-                LocalPilot Server
-              </button>
             </div>
             {option === 'localpilot' && relay ? (
               <>

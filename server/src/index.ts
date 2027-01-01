@@ -7,6 +7,7 @@ import { WebSocketServer, type WebSocket } from 'ws';
 import {
   MAX_MESSAGE_BYTES, PROTOCOL_VERSION, type ClientMessage, type ServerMessage,
 } from '../../protocol/messages.js';
+import { createAdmin } from './admin.js';
 import { findByCode, register } from './db.js';
 import { baseUrl, createOauth, validAccess } from './oauth.js';
 
@@ -19,6 +20,8 @@ const created = new Map<string, number>(); // ip+day -> registrations
 export const app = express();
 app.set('trust proxy', 'loopback'); // Caddy runs on the same machine
 app.use(express.static(path.join(import.meta.dirname, '../web/dist')));
+const admin = createAdmin(online, waiting);
+app.use(admin.router);
 
 const oauth = createOauth((accountId, message) => {
   const pc = online.get(accountId);
@@ -82,6 +85,7 @@ app.all('/u/:code/mcp', express.text({ type: '*/*', limit: MAX_MESSAGE_BYTES }),
     type: 'request', id, method: req.method, headers, body: typeof req.body === 'string' ? req.body : '',
   };
   pc.send(JSON.stringify(message));
+  admin.count(account.accountId, message.body);
 });
 
 export const server = createServer(app);

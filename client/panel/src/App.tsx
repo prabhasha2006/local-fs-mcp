@@ -128,7 +128,7 @@ export function App() {
               <HugeiconsIcon icon={muted ? VolumeMute02Icon : VolumeHighIcon} size={18} />
             </button>
             <TunnelControl url={state.tunnelUrl} mode={state.auth ?? 'oauth'} run={run} onError={fail} relay={relay} runRelay={runRelay} />
-            <AuthControl mode={state.auth ?? 'oauth'} run={run} onError={fail} />
+            <AuthControl mode={state.auth ?? 'oauth'} run={run} onError={fail} hideCopy={Boolean(relay?.enabled)} />
           </div>
         </div>
       </header>

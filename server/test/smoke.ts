@@ -9,6 +9,8 @@ import WebSocket from 'ws';
 process.env.DATA_DIR = mkdtempSync(path.join(tmpdir(), 'lp-'));
 process.env.PORT = '3999';
 process.env.PUBLIC_URL = ''; // a server/.env must not change the test
+process.env.ADMIN_PASSKEY = 'smoke-test-passkey';
+process.env.RATE_IGNORE = 'read';
 const { server } = await import('../src/index.js');
 const base = 'http://127.0.0.1:3999';
 const json = { 'content-type': 'application/json' };
@@ -44,8 +46,8 @@ await new Promise<void>((ready, fail) => {
   });
 });
 
-const call = (link: string, token = '') => fetch(`${base}/u/${link}/mcp`, {
-  method: 'POST', body: 'hello', headers: token ? { authorization: `Bearer ${token}` } : {},
+const call = (link: string, token = '', body = 'hello') => fetch(`${base}/u/${link}/mcp`, {
+  method: 'POST', body, headers: token ? { authorization: `Bearer ${token}` } : {},
 });
 const denied = await call(code);
 assert.equal(denied.status, 401);
@@ -92,10 +94,45 @@ const renew = { grant_type: 'refresh_token', refresh_token: tokens.refresh_token
 const renewed = await (await token(renew)).json() as { access_token: string; refresh_token: string };
 assert.equal((await token(renew)).status, 400); // rotated
 assert.equal((await call(code, renewed.access_token)).status, 200);
+for (const name of ['patch_file', 'run_powershell', 'read_file', 'command_status']) {
+  const body = JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name, arguments: {} } });
+  assert.equal((await call(code, renewed.access_token, body)).status, 200);
+}
 
 const replaced = await register(device);
 assert.equal((await call(replaced, renewed.access_token)).status, 401);
 assert.equal((await token({ grant_type: 'refresh_token', refresh_token: renewed.refresh_token })).status, 400);
+
+// Admin panel: passkey login, then the first live snapshot.
+assert.equal((await fetch(`${base}/api/admin/events`)).status, 401);
+const login = (passkey: string) => fetch(`${base}/api/admin/login`, {
+  method: 'POST', headers: json, body: JSON.stringify({ passkey }),
+});
+assert.equal((await login('wrong')).status, 401);
+const session = (await login(process.env.ADMIN_PASSKEY!)).headers.get('set-cookie')!.split(';')[0];
+const events = (await fetch(`${base}/api/admin/events`, { headers: { cookie: session } })).body!.getReader();
+const first = new TextDecoder().decode((await events.read()).value);
+const { accounts, ignored } = JSON.parse(first.slice('data: '.length)) as {
+  ignored: string[];
+  accounts: { active: number; counts: Record<string, number>; rpm: number; rph: number; rpd: number }[];
+};
+assert.equal(accounts.length, 2);
+assert.deepEqual(accounts.map((a) => a.counts).filter((c) => Object.keys(c).length), [{ edit: 1, ps: 1, read: 1 }]);
+assert.deepEqual(ignored, ['read']);
+assert.equal(Math.max(...accounts.map((a) => a.rph)), 2); // edit and ps; read is ignored
+
+// Sliding window: 15 s into a minute, three quarters of the previous minute still counts.
+const { createRates } = await import('../src/rates.js');
+const rates = createRates('read', ['read', 'edit']);
+for (let i = 0; i < 40; i++) rates.add('a', 'edit', 30_000);
+for (let i = 0; i < 10; i++) rates.add('a', 'edit', 70_000);
+rates.add('a', 'read', 70_000);
+assert.equal(rates.get('a', 75_000).rpm, 40);
+assert.equal(rates.get('a', 75_000).rph, 50);
+assert.equal(rates.get('a', 200_000).rpm, 0);
+assert.equal(accounts.reduce((n, a) => n + a.active, 0), 0);
+assert.ok(!first.includes(replaced));
+await events.cancel();
 
 console.log('PASS');
 pc.removeAllListeners('close');

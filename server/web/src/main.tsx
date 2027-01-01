@@ -1,4 +1,5 @@
 import { createRoot } from 'react-dom/client';
+import { Admin } from './admin';
 import './index.css';
 
 function App() {
@@ -21,4 +22,5 @@ function App() {
   );
 }
 
-createRoot(document.getElementById('root')!).render(<App />);
+const isAdmin = location.pathname.replace(/\/+$/, '') === '/admin';
+createRoot(document.getElementById('root')!).render(isAdmin ? <Admin /> : <App />);

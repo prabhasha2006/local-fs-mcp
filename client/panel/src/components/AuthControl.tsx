@@ -6,7 +6,7 @@ import type { AuthMode } from '../../../shared/types';
 import type { Run } from '../App';
 import { api } from '../lib/api';
 
-export function AuthControl({ mode, run, onError }: { mode: AuthMode; run: Run; onError: (e: Error) => void }) {
+export function AuthControl({ mode, run, onError, hideCopy = false }: { mode: AuthMode; run: Run; onError: (e: Error) => void; hideCopy?: boolean }) {
   const [copied, setCopied] = useState(false);
 
   const change = (next: AuthMode) => {
@@ -38,12 +38,12 @@ export function AuthControl({ mode, run, onError }: { mode: AuthMode; run: Run; 
           {/* <option value="none">No auth (unsafe)</option> */}
         </select>
       </div>
-      {mode !== 'none' && (
+      {mode !== 'none' && !hideCopy && (
         <button className='secondary' onClick={() => {
           if (confirm('Regenerate the key? Connected clients stop working until you give them the new one.')) run('/token', 'POST', undefined);
         }}><RefreshCw size={15} />Regenerate</button>
       )}
-      {mode !== 'none' && (
+      {mode !== 'none' && !hideCopy && (
         <button className='secondary' onClick={copy}>{copied ? 'Copied' : mode === 'url' ? 'Copy secret path' : 'Copy API key'}</button>
       )}
     </div>

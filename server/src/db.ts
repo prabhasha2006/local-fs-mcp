@@ -72,6 +72,12 @@ const newCode = () => Array.from({ length: 12 }, () => CHARS[randomInt(CHARS.len
 
 export const findByCode = (code: string): Account | null => db.findOne('accounts', { code });
 
+export function listAccounts(): Account[] {
+  const result = db.get<Account>('accounts').all();
+  if (!Array.isArray(result)) throw new Error('Could not read accounts');
+  return result;
+}
+
 /** One account per device. Registering again replaces the key and the code, so old links die. */
 export function register(publicKey: string, deviceHash: string): { code: string; isNew: boolean } {
   if (createPublicKey(publicKey).asymmetricKeyType !== 'ed25519') throw new Error('Use an ed25519 key');

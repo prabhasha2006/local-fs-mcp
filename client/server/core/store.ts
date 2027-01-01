@@ -22,7 +22,7 @@ const allowedByRoot = readJson<Record<string, Root['allowed']> | null>(commandsF
 export const state: State = { roots: [], ...stored, ...history };
 if (allowedByRoot) for (const root of state.roots) root.allowed = allowedByRoot[root.path];
 
-const MAX_CHANGES = 100;
+const MAX_CHANGES = 250;
 const MAX_COMMANDS = 50;
 const MAX_HISTORY_CHARS = 5_000_000;
 

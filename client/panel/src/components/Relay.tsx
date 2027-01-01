@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import type { RelayStatus } from '../../../shared/types';
 import type { Run } from '../App';
 
@@ -7,10 +8,7 @@ export function RelayOption({ relay, run }: { relay: RelayStatus; run: Run }) {
   return (
     <div className="space-y-3">
       <p>No tunnel needed. Requests and file contents pass through the LocalPilot Server.</p>
-      <p className="text-[#777]">
-        Running commands and auto-accept are off on this connection, so every change waits for your review.
-        Limits: 2 MB per message.
-      </p>
+      <p className="text-[#777]">Limits: 2 MB per message.</p>
       <p role="status">Status: <b className="text-white">{status}</b></p>
       {relay.url && <p className="break-all rounded-lg border border-white/10 px-3 py-2 text-white">{relay.url}</p>}
       <div className="flex flex-wrap gap-2">
@@ -38,6 +36,37 @@ export function RelayOption({ relay, run }: { relay: RelayStatus; run: Run }) {
 /** Shown whenever an AI client is signing in, whatever else is open. */
 export function RelayApproval({ relay, run }: { relay: RelayStatus; run: Run }) {
   const request = relay.approvals[0];
+  useEffect(() => {
+    if (!request) return;
+    const audio = new Audio('/audio/auth.mp3');
+    void audio.play().catch(() => {});
+
+    // Notify even when the panel is in the background, if browser permission allows it.
+    if ('Notification' in window) {
+      const showNotification = () => {
+        if (Notification.permission !== 'granted') return;
+        const notification = new Notification('LocalPilot authorization request', {
+          body: `${request.client} is requesting access. Verification code: ${request.userCode}`,
+          tag: `localpilot-auth-${request.id}`,
+          requireInteraction: true,
+        });
+        notification.onclick = () => {
+          window.focus();
+          notification.close();
+        };
+      };
+      if (Notification.permission === 'granted') {
+        showNotification();
+      } else if (Notification.permission === 'default') {
+        void Notification.requestPermission().then(showNotification).catch(() => {});
+      }
+    }
+
+    return () => {
+      audio.pause();
+      audio.currentTime = 0;
+    };
+  }, [request?.id]);
   if (!request) return null;
   const decide = (allow: boolean) => run(`/relay/approvals/${encodeURIComponent(request.id)}`, 'POST', { allow });
   return (
@@ -49,7 +78,7 @@ export function RelayApproval({ relay, run }: { relay: RelayStatus; run: Run }) 
         <p className="break-all text-[#777]">Returns to {request.returnTo}</p>
         <div className="flex justify-center gap-2">
           <button type="button" className="secondary" onClick={() => decide(false)}>Deny</button>
-          <button type="button" onClick={() => decide(true)}>Allow</button>
+          <button type="button" className="bg-white text-black hover:bg-gray-200" onClick={() => decide(true)}>Allow</button>
         </div>
       </div>
     </div>
