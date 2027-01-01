@@ -237,8 +237,9 @@ export function createAdmin(online: Map<string, { send?: (data: string) => void;
       const device = online.get(accountId);
       device?.send?.(JSON.stringify({ type: 'account-status', active, reason: active ? '' : reason ?? '' }));
       if (!active && logout && device) {
+        device.send?.(JSON.stringify({ type: 'disconnect', reason: 'Your LocalPilot account was deactivated by an administrator.' }));
         online.delete(accountId);
-        device.close?.(4001, 'Account banned');
+        device.close?.(4004, 'Account deactivated');
       }
       if (!active) {
         for (const [id, job] of waiting) if (job.accountId === accountId) {
@@ -258,8 +259,9 @@ export function createAdmin(online: Map<string, { send?: (data: string) => void;
     if (!listAccounts().some((account) => account.accountId === accountId)) return void res.status(404).json({ error: 'Account not found' });
     try {
       const device = online.get(accountId);
+      device?.send?.(JSON.stringify({ type: 'disconnect', reason: 'Your LocalPilot account was deleted by an administrator.' }));
       online.delete(accountId);
-      device?.close?.(4003, 'Account deleted');
+      device?.close?.(4004, 'Account deleted');
       for (const [id, job] of waiting) if (job.accountId === accountId) {
         waiting.delete(id);
         job.done({ type: 'response', id, status: 403, headers: {}, body: JSON.stringify({ error: 'Account deleted' }) });

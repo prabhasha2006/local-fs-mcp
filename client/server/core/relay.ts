@@ -134,7 +134,7 @@ async function connect(mayRegister = true) {
     if (mine !== generation) return;
     drop();
     if (status === 4002) return void (error = 'Update LocalPilot to use LocalPilot Server.');
-    if (status === 4004) return void (error = 'Another LocalPilot on this PC took over the connection.');
+    if (status === 4004) return void (error = error || 'Another LocalPilot on this PC took over the connection.');
     if (status === 4003 && mayRegister) {
       saved.code = undefined; // the server no longer knows this link
       return void connect(false);
