@@ -175,8 +175,8 @@ export function TunnelControl({ url, run, onError, relay, runRelay }: Props) {
                   <button
                     type="button"
                     className="secondary"
-                    onClick={() => {
-                      if (confirm('Regenerate the API key? Connected clients using the old key will stop working until you give them the new one.')) {
+                    onClick={async () => {
+                      if ((await Swal.fire({ icon: 'warning', title: 'Regenerate API key?', text: 'Connected clients using the old key will stop working until you give them the new one.', showCancelButton: true, confirmButtonText: 'Regenerate', cancelButtonText: 'Cancel', confirmButtonColor: '#dc2626', background: '#151515', color: '#fff' })).isConfirmed) {
                         run('/token', 'POST', undefined);
                       }
                     }}

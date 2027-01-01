@@ -70,10 +70,19 @@ export function RelayOption({ relay, run }: { relay: RelayStatus; run: Run }) {
               type="button"
               className="secondary"
               disabled={creatingLink}
-              onClick={() => {
-                if (confirm('Make a new link? The old link stops working and all AI clients using it are signed out.')) {
-                  void createLink();
-                }
+              onClick={async () => {
+                const result = await Swal.fire({
+                  icon: 'warning',
+                  title: 'Create a new link?',
+                  text: 'The old link stops working and all AI clients using it are signed out.',
+                  showCancelButton: true,
+                  confirmButtonText: 'Create new link',
+                  cancelButtonText: 'Cancel',
+                  confirmButtonColor: '#dc2626',
+                  background: '#151515',
+                  color: '#fff',
+                });
+                if (result.isConfirmed) void createLink();
               }}
             >
               {creatingLink && <LoaderCircle size={15} className="animate-spin" />}
@@ -132,7 +141,7 @@ export function AccountDetails({ relay }: { relay?: RelayStatus }) {
                 <X size={17} />
               </button>
             </div>
-            <section className="flex items-center justify-between gap-3 rounded-lg border border-white/10 p-4">
+            <section className="flex items-center justify-between gap-3 border-b border-white/10 pb-4">
               <div>
                 <p className="text-xs text-[#777]">Current plan</p>
                 <p className="mt-1 font-semibold text-white">{relay?.enabled && relay.online ? plan : 'Not connected'}</p>
@@ -145,16 +154,18 @@ export function AccountDetails({ relay }: { relay?: RelayStatus }) {
               </button>
             </section>
             <form
-              className="space-y-2 rounded-lg border border-white/10 p-3"
+              className="space-y-3 pt-1"
               onSubmit={async (event) => {
                 event.preventDefault();
                 try {
                   await api('/relay/profile', 'PUT', { name: name.trim(), email: email.trim() });
                   await Swal.fire({
                     toast: true,
-                    position: 'top-end',
+                    position: 'bottom-end',
                     icon: 'success',
                     title: 'Saved',
+                    background: '#151515',
+                    color: '#fff',
                     showConfirmButton: false,
                     timer: 1600,
                     timerProgressBar: true,

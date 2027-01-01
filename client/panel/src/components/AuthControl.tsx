@@ -2,6 +2,7 @@ import { Key01Icon } from '@hugeicons/core-free-icons';
 import { HugeiconsIcon } from '@hugeicons/react';
 import { RefreshCw } from 'lucide-react';
 import { useState } from 'react';
+import Swal from 'sweetalert2';
 import type { AuthMode } from '../../../shared/types';
 import type { Run } from '../App';
 import { api } from '../lib/api';
@@ -9,8 +10,21 @@ import { api } from '../lib/api';
 export function AuthControl({ mode, run, onError }: { mode: AuthMode; run: Run; onError: (e: Error) => void }) {
   const [copied, setCopied] = useState(false);
 
-  const change = (next: AuthMode) => {
-    if (next === 'none' && !confirm('Remove auth? Anyone with your tunnel URL can read your shared folders and propose changes. Auto-accept is paused while auth is off.')) return;
+  const change = async (next: AuthMode) => {
+    if (next === 'none') {
+      const result = await Swal.fire({
+        icon: 'warning',
+        title: 'Remove authentication?',
+        text: 'Anyone with your tunnel URL can read your shared folders and propose changes. Auto-accept is paused while auth is off.',
+        showCancelButton: true,
+        confirmButtonText: 'Remove auth',
+        cancelButtonText: 'Cancel',
+        confirmButtonColor: '#dc2626',
+        background: '#151515',
+        color: '#fff',
+      });
+      if (!result.isConfirmed) return;
+    }
     run('/auth', 'PUT', { mode: next });
   };
 
@@ -39,8 +53,19 @@ export function AuthControl({ mode, run, onError }: { mode: AuthMode; run: Run; 
         </select>
       </div>
       {mode === 'url' && (
-        <button className='secondary' onClick={() => {
-          if (confirm('Regenerate the key? Connected clients stop working until you give them the new one.')) run('/token', 'POST', undefined);
+        <button className='secondary' onClick={async () => {
+          const result = await Swal.fire({
+            icon: 'warning',
+            title: 'Regenerate API key?',
+            text: 'Connected clients stop working until you give them the new key.',
+            showCancelButton: true,
+            confirmButtonText: 'Regenerate',
+            cancelButtonText: 'Cancel',
+            confirmButtonColor: '#dc2626',
+            background: '#151515',
+            color: '#fff',
+          });
+          if (result.isConfirmed) run('/token', 'POST', undefined);
         }}><RefreshCw size={15} />Regenerate</button>
       )}
       {mode === 'url' && (

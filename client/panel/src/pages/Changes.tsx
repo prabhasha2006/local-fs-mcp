@@ -8,6 +8,7 @@ import { CommandRow } from './Commands';
 import type { Run } from '../App';
 import { DiffView } from '../components/DiffView';
 import { Toggle } from '../components/Toggle';
+import Swal from 'sweetalert2';
 
 const name = (p: string) => p.split(/[/\\]/).pop();
 
@@ -101,9 +102,19 @@ export function Changes({ changes, commands, roots, run, onUndo, onRedo, onClear
     .filter((c) => c.status === 'undone')
     .sort((a, b) => (b.reviewedAt ?? b.updatedAt) - (a.reviewedAt ?? a.updatedAt))[0];
 
-  const acceptAll = () => {
+  const acceptAll = async () => {
     const items = open.map((c) => ({ id: c.id, seen: c.updatedAt }));
-    if (confirm(`Accept all ${items.length} pending changes?`)) run('/accept-all', 'POST', { items });
+    const result = await Swal.fire({
+      icon: 'question',
+      title: 'Accept all pending changes?',
+      text: `${items.length} pending changes will be accepted.`,
+      showCancelButton: true,
+      confirmButtonText: 'Accept all',
+      cancelButtonText: 'Cancel',
+      background: '#151515',
+      color: '#fff',
+    });
+    if (result.isConfirmed) run('/accept-all', 'POST', { items });
   };
   const undoLast = () => {
     if (lastAccepted) {
@@ -117,8 +128,19 @@ export function Changes({ changes, commands, roots, run, onUndo, onRedo, onClear
       run('/changes/redo-last', 'POST', undefined);
     }
   };
-  const clear = () => {
-    if (confirm('Clear change history? Files and pending changes stay as they are.')) {
+  const clear = async () => {
+    const result = await Swal.fire({
+      icon: 'warning',
+      title: 'Clear change history?',
+      text: 'Files and pending changes will stay as they are.',
+      showCancelButton: true,
+      confirmButtonText: 'Clear history',
+      cancelButtonText: 'Cancel',
+      confirmButtonColor: '#dc2626',
+      background: '#151515',
+      color: '#fff',
+    });
+    if (result.isConfirmed) {
       onClearHistory();
       run('/changes', 'DELETE', undefined);
     }
