@@ -193,7 +193,7 @@ export function App() {
     <div className="flex h-dvh flex-col overflow-hidden px-6">
       {relay && <RelayApproval relay={relay} run={runRelay} />}
       <header
-        className="shrink-0 border-b border-white/[0.08] bg-[#0b0b0b] py-3"
+        className="shrink-0 bg-[#0b0b0b] py-3"
         onMouseDown={(event) => {
           if (event.button !== 0 || (event.target as HTMLElement).closest('button, a, input, select, textarea')) return;
           (window as Window & { chrome?: { webview?: { postMessage: (message: unknown) => void } } })
@@ -226,8 +226,8 @@ export function App() {
             <TunnelControl url={state.tunnelUrl} run={run} onError={fail} relay={relay} runRelay={runRelay} />
             {relay?.enabled && relay.online && <AccountDetails relay={relay} />}
             <AuthControl mode={state.auth ?? 'oauth'} run={run} onError={fail} />
+            <WindowButtons />
           </div>
-          <WindowButtons />
         </div>
       </header>
       <main className="mx-auto grid min-h-0 w-full w-full flex-1 items-stretch gap-6 overflow-hidden py-5 lg:grid-cols-[280px_minmax(0,1fr)] lg:gap-10">

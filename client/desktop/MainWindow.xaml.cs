@@ -81,7 +81,10 @@ public partial class MainWindow : Window
         menu.Items.Add(new ToolStripSeparator());
         menu.Items.Add("Exit", null, (_, _) => ExitApplication());
         tray.ContextMenuStrip = menu;
-        tray.DoubleClick += (_, _) => ShowWindow();
+        tray.MouseClick += (_, e) =>
+        {
+            if (e.Button == MouseButtons.Left) ShowWindow();
+        };
     }
 
     private async Task StartAsync()

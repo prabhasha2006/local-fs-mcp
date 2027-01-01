@@ -10,6 +10,7 @@ OutputBaseFilename=LocalPilotSetup
 Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern
+SetupIconFile=desktop\icon.ico
 ArchitecturesInstallIn64BitMode=x64compatible
 PrivilegesRequired=lowest
 UninstallDisplayIcon={app}\LocalPilot.Desktop.exe

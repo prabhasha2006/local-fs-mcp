@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Minimize2, Expand, X, Copy } from "lucide-react";
+import { Minimize2, Expand, X, Minimize } from "lucide-react";
 
 type WindowAction = "minimize" | "maximize" | "close";
 
@@ -45,7 +45,7 @@ export function WindowButtons() {
         onClick={() => sendWindowAction("maximize")}
         className="!size-9 !min-h-0 !justify-center !rounded-full !p-0 secondary"
       >
-        {maximized ? <Copy size={17} strokeWidth={2.25} /> : <Expand size={18} strokeWidth={2.25} />}
+        {maximized ? <Minimize size={17} strokeWidth={2.25} /> : <Expand size={18} strokeWidth={2.25} />}
       </button>
       <button
         type="button"
