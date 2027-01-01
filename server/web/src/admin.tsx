@@ -232,7 +232,7 @@ export function Admin({ devicesPage = false }: { devicesPage?: boolean }) {
   if (view === 'login') return (
     <div className={(dark ? 'dark ' : '') + 'min-h-screen bg-white text-[#0b0b0b] dark:bg-[#0b0b0b] dark:text-[#f3f3ef]'}>
       <header className="flex h-[72px] items-center justify-between border-b border-[#e5e5e5] px-5 dark:border-[#292929] sm:px-10">
-        <a className="flex items-center gap-3 text-sm font-semibold tracking-tight text-inherit no-underline" href="/"><span className="grid size-9 place-items-center rounded-xl bg-[#0b0b0b] text-white dark:bg-white dark:text-black"><Command size={18} /></span>localpilot <span className="font-normal text-[#888]">/ server</span></a>
+        <a className="flex items-center gap-3 text-sm font-semibold tracking-tight text-inherit no-underline" href="/"><img src="/icon.svg" alt="" className="size-9" />localpilot <span className="font-normal text-[#888]">/ server</span></a>
         <ThemeToggle dark={dark} onToggle={() => setDark(!dark)} />
       </header>
       <main className="mx-auto grid min-h-[calc(100vh-72px)] max-w-6xl items-center gap-14 px-6 py-16 md:grid-cols-[1.1fr_.9fr] md:px-12">

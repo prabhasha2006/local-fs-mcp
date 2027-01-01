@@ -204,7 +204,7 @@ export function App() {
           <div className="flex items-center gap-3">
             <div className="flex size-10 items-center justify-center"><img src="/icon.svg" alt="Local Pilot" className="size-10 object-contain" /></div>
             <div>
-              <h1 className="text-[15px] font-semibold tracking-[-0.03em] text-white">Local Pilot</h1>
+              <h1 className="text-[15px] font-semibold tracking-[-0.03em] text-white">LocalPilot</h1>
               <p className="mt-0.2 h-4 overflow-hidden text-xs text-[#777]" aria-live="polite">
                 {waiting ? `${waiting} changes need your review` : (
                   <span key={taglineIndex} className="min-w-[16rem] tagline-swap block truncate">{TAGLINES[taglineIndex]}</span>

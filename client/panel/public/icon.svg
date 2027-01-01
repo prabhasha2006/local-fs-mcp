@@ -1,10 +1,59 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
-  <path d="M 192 390 L 226 390 L 226 472 C 226 490 212 504 194 504 L 170 504 C 150 504 136 490 136 472 C 136 454 150 440 170 440 L 192 440 Z" fill="#FF5CD6" stroke="#E600A9" stroke-width="16" stroke-linejoin="round" stroke-linecap="round" />
-  <path d="M 304 390 L 338 390 L 338 472 C 338 490 324 504 306 504 L 282 504 C 262 504 248 490 248 472 C 248 454 262 440 282 440 L 304 440 Z" fill="#FF5CD6" stroke="#E600A9" stroke-width="16" stroke-linejoin="round" stroke-linecap="round" />
-  <rect x="16" y="48" width="442" height="300" rx="40" ry="40" fill="#5D68FF" stroke="#4C2EFF" stroke-width="16" stroke-linejoin="round" />
-  <rect x="136" y="8" width="264" height="240" rx="38" ry="38" fill="#88FFD1" stroke="#00769E" stroke-width="16" stroke-linejoin="round" />
-  <path d="M 16 192 C 16 170 34 152 56 152 L 264 152 C 288 152 300 142 314 130 C 326 120 336 114 358 114 L 456 114 C 478 114 496 132 496 154 L 496 364 C 496 386 478 404 456 404 L 56 404 C 34 404 16 386 16 364 Z" fill="#8096FF" stroke="#4C2EFF" stroke-width="16" stroke-linejoin="round" />
-  <circle cx="192" cy="272" r="13" fill="#4C2EFF" />
-  <circle cx="320" cy="272" r="13" fill="#4C2EFF" />
-  <line x1="226" y1="306" x2="286" y2="306" stroke="#4C2EFF" stroke-width="15" stroke-linecap="round" />
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="76 90 364 346" width="364" height="346">
+  <defs>
+    <linearGradient id="lpIndigoGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#8A97FF" />
+      <stop offset="100%" stop-color="#6A77F5" />
+    </linearGradient>
+  </defs>
+
+  
+  <g stroke="url(#lpIndigoGrad)" stroke-width="18" stroke-linecap="round">
+    <line x1="256" y1="248" x2="146" y2="148" />
+    <line x1="256" y1="248" x2="374" y2="142" />
+    <line x1="256" y1="248" x2="122" y2="306" />
+    <line x1="256" y1="248" x2="386" y2="318" />
+    
+    <line x1="256" y1="248" x2="256" y2="394" stroke="#6A77F5" stroke-width="22" />
+  </g>
+
+  
+  <g fill="url(#lpIndigoGrad)">
+    
+    <path d="M110 128
+             a10 10 0 0 1 10 -10
+             h16 l10 12 h28
+             a10 10 0 0 1 10 10
+             v30 a10 10 0 0 1 -10 10
+             h-64 a10 10 0 0 1 -10 -10 z" />
+
+    
+    <circle cx="374" cy="142" r="38" />
+    <circle cx="346" cy="152" r="25" />
+    <circle cx="402" cy="153" r="24" />
+    <rect x="346" y="150" width="56" height="27" rx="13.5" />
+
+    
+    <rect x="90" y="272" width="64" height="68" rx="14" />
+    <line x1="106" y1="297" x2="138" y2="297" stroke="#FFFFFF" stroke-width="7" stroke-linecap="round" />
+    <line x1="106" y1="315" x2="129" y2="315" stroke="#FFFFFF" stroke-width="7" stroke-linecap="round" />
+
+    
+    <circle cx="386" cy="318" r="34" />
+    <circle cx="386" cy="318" r="13" fill="#FFFFFF" />
+
+    
+    <circle cx="256" cy="394" r="28" fill="#6A77F5" />
+  </g>
+
+  
+  <g>
+    <circle cx="256" cy="248" r="82" fill="url(#lpIndigoGrad)" />
+    
+    <path d="M232 236 v-15 a24 24 0 0 1 48 0 v15" fill="none" stroke="#FFFFFF" stroke-width="12" stroke-linecap="round" />
+    
+    <rect x="218" y="236" width="76" height="56" rx="13" fill="#FFFFFF" />
+    
+    <circle cx="256" cy="259" r="7.5" fill="#7B89FF" />
+    <rect x="252.5" y="263" width="7" height="16" rx="3.5" fill="#7B89FF" />
+  </g>
 </svg>

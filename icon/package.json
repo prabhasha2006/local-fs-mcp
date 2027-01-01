@@ -1,0 +1,6 @@
+{
+  "name": "localpilot-icons",
+  "private": true,
+  "scripts": { "update": "node place-icon.js" },
+  "dependencies": { "sharp": "^0.33.5" }
+}

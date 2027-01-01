@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="lpScreenGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#8A97FF" />
+      <stop offset="100%" stop-color="#6A77F5" />
+    </linearGradient>
+    <clipPath id="lpScreenClip">
+      <rect x="38" y="40" width="436" height="348" rx="64" ry="64" />
+    </clipPath>
+  </defs>
+
+  
+  <rect x="38" y="40" width="436" height="348" rx="64" ry="64" fill="url(#lpScreenGrad)" />
+
+  
+  <g clip-path="url(#lpScreenClip)">
+    <rect x="64" y="66" width="384" height="296" rx="42" ry="42" fill="none" stroke="#FFFFFF" stroke-opacity="0.22" stroke-width="6" />
+  </g>
+
+  
+  <rect x="148" y="432" width="216" height="44" rx="22" ry="22" fill="#7B89FF" />
+
+  
+  <g stroke="#FFFFFF" stroke-width="14" stroke-linecap="round">
+    <line x1="256" y1="216" x2="156" y2="136" />
+    <line x1="256" y1="216" x2="362" y2="132" />
+    <line x1="256" y1="216" x2="142" y2="262" />
+    <line x1="256" y1="216" x2="366" y2="274" />
+    <line x1="256" y1="216" x2="256" y2="328" />
+  </g>
+
+  
+  <g fill="#FFFFFF">
+    
+    <path d="M124 118
+             a9 9 0 0 1 9 -9
+             h14 l8 10 h24
+             a9 9 0 0 1 9 9
+             v26 a9 9 0 0 1 -9 9
+             h-52 a9 9 0 0 1 -9 -9 z" />
+
+    
+    <circle cx="362" cy="132" r="34" />
+    <circle cx="338" cy="140" r="22" />
+    <circle cx="386" cy="141" r="21" />
+    <rect x="338" y="138" width="48" height="24" rx="12" />
+
+    
+    <rect x="114" y="232" width="56" height="60" rx="12" />
+    <line x1="128" y1="254" x2="156" y2="254" stroke="#7B89FF" stroke-width="6" stroke-linecap="round" />
+    <line x1="128" y1="270" x2="148" y2="270" stroke="#7B89FF" stroke-width="6" stroke-linecap="round" />
+
+    
+    <circle cx="366" cy="274" r="30" />
+    <circle cx="366" cy="274" r="11" fill="#7B89FF" />
+
+    
+    <circle cx="256" cy="328" r="22" />
+  </g>
+
+  
+  <g>
+    <circle cx="256" cy="216" r="68" fill="#FFFFFF" />
+    
+    <path d="M236 206 v-12 a20 20 0 0 1 40 0 v12" fill="none" stroke="#7B89FF" stroke-width="10" stroke-linecap="round" />
+    
+    <rect x="224" y="206" width="64" height="48" rx="11" fill="#7B89FF" />
+    
+    <circle cx="256" cy="225" r="6.5" fill="#FFFFFF" />
+    <rect x="253" y="229" width="6" height="13" rx="3" fill="#FFFFFF" />
+  </g>
+</svg>
