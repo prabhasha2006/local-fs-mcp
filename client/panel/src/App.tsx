@@ -139,7 +139,7 @@ export function App() {
             >
               <HugeiconsIcon icon={muted ? VolumeMute02Icon : VolumeHighIcon} size={18} />
             </button>
-            <TunnelControl url={state.tunnelUrl} mode={state.auth ?? 'oauth'} run={run} onError={fail} relay={relay} runRelay={runRelay} />
+            <TunnelControl url={state.tunnelUrl} run={run} onError={fail} relay={relay} runRelay={runRelay} />
             {relay?.enabled && relay.online && <AccountDetails relay={relay} />}
             <AuthControl mode={state.auth ?? 'oauth'} run={run} onError={fail} />
           </div>

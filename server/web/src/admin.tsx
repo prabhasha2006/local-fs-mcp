@@ -1,4 +1,4 @@
-import { Activity, ArrowDownToLine, ArrowUpFromLine, CircleHelp, Command, Eye, FilePlus, FileSymlink, LogOut, Moon, Monitor, Pencil, Radio, RefreshCw, ShieldCheck, Sun, SquareTerminal, Terminal, Trash2, Users } from 'lucide-react';
+import { Activity, ArrowDownToLine, ArrowUpFromLine, Ban, CircleHelp, Command, Eye, FilePlus, FileSymlink, LogOut, Moon, Monitor, Pencil, Radio, RefreshCw, ShieldCheck, Sun, SquareTerminal, Terminal, Trash2, Users } from 'lucide-react';
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 
 type Row = {
@@ -41,7 +41,7 @@ export function Admin({ devicesPage = false }: { devicesPage?: boolean }) {
   const [error, setError] = useState('');
   const [ignored, setIgnored] = useState<string[]>([]);
   const [restoring, setRestoring] = useState(false);
-  const [visibleColumns, setVisibleColumns] = useState({ account: true, email: true, deviceId: true, link: true });
+  const [visibleColumns, setVisibleColumns] = useState({ account: false, email: true, deviceId: false, link: false });
   const [limits, setLimits] = useState<RateLimit[]>([]);
   const [limitMetric, setLimitMetric] = useState<RateMetric>('rpm');
   const [limitValue, setLimitValue] = useState('60');
@@ -49,7 +49,7 @@ export function Admin({ devicesPage = false }: { devicesPage?: boolean }) {
   const [savingLimits, setSavingLimits] = useState(false);
   const [savingLevel, setSavingLevel] = useState<string | null>(null);
   const [savingAccount, setSavingAccount] = useState<string | null>(null);
-  const [banDialog, setBanDialog] = useState<{ row: Row; reason: string; logout: boolean; error: string } | null>(null);
+  const [banDialog, setBanDialog] = useState<{ row: Row; reason: string; error: string } | null>(null);
   const [limitMessage, setLimitMessage] = useState('');
   const [dark, setDark] = useState(() => localStorage.getItem('lp-admin-theme') !== 'light');
 
@@ -139,15 +139,15 @@ export function Admin({ devicesPage = false }: { devicesPage?: boolean }) {
     } finally { setSavingLevel(null); }
   }
 
-  async function setAccountActive(row: Row, active: boolean, reason = '', logout = false, confirmed = false) {
+  async function setAccountActive(row: Row, active: boolean, reason = '', confirmed = false) {
     if (!active && !confirmed) {
-      setBanDialog({ row, reason: '', logout: false, error: '' });
+      setBanDialog({ row, reason: '', error: '' });
       return;
     }
     setSavingAccount(row.id);
     try {
       const response = await fetch('/api/admin/accounts/' + encodeURIComponent(row.id) + '/status', {
-        method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ active, reason, logout }),
+        method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ active, reason, logout: !active }),
       });
       const result = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(result.error ?? 'Could not update account');
@@ -162,8 +162,8 @@ export function Admin({ devicesPage = false }: { devicesPage?: boolean }) {
 
   async function confirmBan() {
     if (!banDialog) return;
-    const { row, reason, logout } = banDialog;
-    await setAccountActive(row, false, reason, logout, true);
+    const { row, reason } = banDialog;
+    await setAccountActive(row, false, reason, true);
   }
 
   async function removeAccount(row: Row) {
@@ -251,7 +251,7 @@ export function Admin({ devicesPage = false }: { devicesPage?: boolean }) {
         {devicesPage && <section className="pt-2">
           <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-wrap items-center gap-4">
-              {([{ key: 'account', label: 'Account' }, { key: 'email', label: 'EMAIL' }, { key: 'deviceId', label: 'DEVICE ID' }, { key: 'link', label: 'LINK' }] as const).map(({ key, label }) => <label key={key} className="inline-flex cursor-pointer items-center gap-2 text-xs text-[#666] dark:text-[#aaa]"><input type="checkbox" checked={visibleColumns[key]} onChange={(event) => setVisibleColumns((current) => ({ ...current, [key]: event.target.checked }))} className="size-4 accent-black dark:accent-white" />{label}</label>)}
+              {([{ key: 'account', label: 'ACCOUNT' }, { key: 'email', label: 'EMAIL' }, { key: 'deviceId', label: 'DEVICE ID' }, { key: 'link', label: 'LINK' }] as const).map(({ key, label }) => <label key={key} className="inline-flex cursor-pointer items-center gap-2 text-xs text-[#666] dark:text-[#aaa]"><input type="checkbox" checked={visibleColumns[key]} onChange={(event) => setVisibleColumns((current) => ({ ...current, [key]: event.target.checked }))} className="size-4 accent-black dark:accent-white" />{label}</label>)}
             </div>
             <div className="flex flex-wrap gap-2">
               <button className="inline-flex h-10 items-center gap-2 rounded-full border border-[#d8d8d8] px-4 text-xs hover:bg-[#f4f4f4] dark:border-[#383838] dark:hover:bg-[#202020]" type="button" onClick={() => { window.location.href = '/api/admin/usage.csv'; }}><ArrowDownToLine size={15} /> Export CSV</button>
@@ -277,13 +277,13 @@ export function Admin({ devicesPage = false }: { devicesPage?: boolean }) {
               <thead className="bg-[#f7f7f7] dark:bg-[#171717]"><tr>{['ACCOUNT','PROFILE','DEVICE ID','LEVEL','LINK','STATUS','CONNECTION','ACTIVE','RPM','RPH','RPD','COMMANDS / SESSION','ACTIONS'].filter((h) => (h !== 'ACCOUNT' || visibleColumns.account) && (h !== 'DEVICE ID' || visibleColumns.deviceId) && (h !== 'LINK' || visibleColumns.link)).map((h) => <th key={h} className="px-4 py-4 font-mono text-[10px] font-normal tracking-wider text-[#777]">{h}</th>)}</tr></thead>
               <tbody>{list.map((r) => <tr key={r.id} className={'border-t border-[#eee] transition hover:bg-[#fafafa] dark:border-[#292929] dark:hover:bg-[#171717] ' + (r.active ? 'bg-[#fafafa] dark:bg-[#141414]' : '')}>
                 {visibleColumns.account && <td className="px-4 py-4 font-mono text-[11px] text-[#777]" title={r.id}>{r.id.slice(0, 12)}</td>}
-                <td className="px-4 py-4"><div className="flex flex-col gap-1"><strong className="text-xs font-medium">{r.name || 'Unnamed account'}</strong>{visibleColumns.email && <span className="text-[11px] text-[#888]">{r.email || 'No email provided'}</span>}</div></td>
+                <td className="px-4 py-4"><div className="flex flex-col gap-0"><strong className="text-xs font-medium">{r.name || 'Unnamed account'}</strong>{visibleColumns.email && <span className="text-[11px] text-[#888]">{r.email || 'No email provided'}</span>}</div></td>
                 {visibleColumns.deviceId && <td className="px-4 py-4 font-mono text-[11px] text-[#777]" title={r.deviceId}>{r.deviceId || '—'}</td>}<td className="px-4 py-4"><select aria-label={'Plan for account ' + r.id} value={r.level ?? 1} disabled={savingLevel === r.id} onChange={(event) => void updateLevel(r.id, Number(event.target.value))} className="h-9 min-w-36 rounded-lg border border-[#ddd] bg-transparent px-2 text-[11px] text-black outline-none disabled:opacity-50 dark:border-[#383838] dark:bg-[#171717] dark:text-white"><option value={1}>Level 1 · Free Plan</option><option value={2}>Level 2 · Pro</option><option value={3}>Level 3 · Business</option></select></td>{visibleColumns.link && <td className="px-4 py-4 text-xs">{r.link || '—'}</td>}
-                <td className="px-4 py-4"><div className="flex flex-col gap-1"><span className={'text-[11px] ' + (r.enabled ? 'text-emerald-700 dark:text-emerald-400' : 'text-red-600 dark:text-red-400')}>{r.enabled ? 'Active' : 'Deactivated'}</span>{!r.enabled && r.deactivationReason && <span className="max-w-48 text-[10px] text-[#888]" title={r.deactivationReason}>{r.deactivationReason}</span>}</div></td>
+                <td className="px-4 py-4"><div className="flex flex-col gap-0"><span className={'text-[11px] ' + (r.enabled ? 'text-emerald-700 dark:text-emerald-400' : 'text-red-600 dark:text-red-400')}>{r.enabled ? 'Active' : 'Deactivated'}</span>{!r.enabled && r.deactivationReason && <span className="max-w-48 text-[10px] text-[#888]" title={r.deactivationReason}>{r.deactivationReason}</span>}</div></td>
                 <td className="px-4 py-4"><span className={'inline-flex items-center gap-2 text-[11px] ' + (r.online ? 'text-emerald-700 dark:text-emerald-400' : 'text-[#888]')}>{r.online ? <Monitor size={14} className="text-emerald-500" /> : <i className="size-1.5 rounded-full bg-[#aaa]" />}{r.online ? 'Online' : 'Offline'}</span></td>
                 <td className="px-4 py-4"><span className="grid size-7 place-items-center rounded-md border border-[#ddd] text-xs dark:border-[#383838]">{r.active}</span></td><td className="px-4 py-4 text-xs">{r.rpm}</td><td className="px-4 py-4 text-xs">{r.rph}</td><td className="px-4 py-4 text-xs">{r.rpd}</td>
                 <td className="px-4 py-4"><ul className="flex items-center gap-3 text-[#888]">{KINDS.map(({ key, label, Icon }) => <li key={key} title={label} className="inline-flex items-center gap-1"><Icon size={12} /><b className="text-[10px] font-medium text-[#555] dark:text-[#ccc]">{r.counts[key] ?? 0}</b></li>)}</ul></td>
-                <td className="px-4 py-4"><div className="flex items-center gap-2"><button type="button" disabled={savingAccount === r.id} onClick={() => void setAccountActive(r, !r.enabled)} className="whitespace-nowrap rounded-full border border-[#ddd] px-3 py-2 text-[10px] hover:bg-[#f4f4f4] disabled:opacity-50 dark:border-[#444] dark:hover:bg-[#202020]">{r.enabled ? 'Deactivate' : 'Activate'}</button><button type="button" aria-label="Delete account" title="Delete account" disabled={savingAccount === r.id} onClick={() => void removeAccount(r)} className="inline-flex size-9 items-center justify-center rounded-full border border-red-200 text-red-600 hover:bg-red-50 disabled:opacity-50 dark:border-red-900 dark:text-red-400 dark:hover:bg-red-950"><Trash2 size={14} /></button></div></td>
+                <td className="px-4 py-4"><div className="flex items-center gap-2"><button type="button" aria-label={r.enabled ? 'Deactivate account' : 'Activate account'} title={r.enabled ? 'Deactivate account' : 'Activate account'} disabled={savingAccount === r.id} onClick={() => void setAccountActive(r, !r.enabled)} className="inline-flex size-9 aspect-square shrink-0 items-center justify-center rounded-full border border-[#ddd] p-0 text-[#555] hover:bg-[#f4f4f4] disabled:opacity-50 dark:border-[#444] dark:text-[#ccc] dark:hover:bg-[#202020]">{r.enabled ? <Ban size={14} /> : <ShieldCheck size={14} />}</button><button type="button" aria-label="Delete account" title="Delete account" disabled={savingAccount === r.id} onClick={() => void removeAccount(r)} className="inline-flex size-9 items-center justify-center rounded-full border border-red-200 text-red-600 hover:bg-red-50 disabled:opacity-50 dark:border-red-900 dark:text-red-400 dark:hover:bg-red-950"><Trash2 size={14} /></button></div></td>
               </tr>)}</tbody>
             </table>
           </div>}
@@ -299,8 +299,7 @@ export function Admin({ devicesPage = false }: { devicesPage?: boolean }) {
             <div className="flex items-start gap-3"><span className="grid size-10 shrink-0 place-items-center rounded-full bg-red-50 text-red-600 dark:bg-red-950/50 dark:text-red-400"><ShieldCheck size={19} /></span><div><h2 id="ban-title" className="font-serif text-2xl tracking-tight">Ban account</h2><p className="mt-1 text-xs text-[#777] dark:text-[#aaa]">{banDialog.row.name || 'Unnamed account'} · {banDialog.row.id.slice(0, 12)}</p></div></div>
             <label className="mt-6 block text-xs text-[#555] dark:text-[#ccc]" htmlFor="ban-reason">Reason <span className="text-[#999]">(optional)</span></label>
             <textarea id="ban-reason" autoFocus maxLength={500} value={banDialog.reason} onChange={(event) => setBanDialog((current) => current ? { ...current, reason: event.target.value } : null)} placeholder="Explain why this account is being banned…" rows={3} className="mt-2 w-full resize-y rounded-lg border border-[#ddd] bg-transparent p-3 text-sm text-black outline-none focus:border-[#999] dark:border-[#444] dark:text-white" />
-            <label className="mt-4 flex cursor-pointer items-center gap-2.5 text-xs text-[#555] dark:text-[#ccc]"><input type="checkbox" checked={banDialog.logout} onChange={(event) => setBanDialog((current) => current ? { ...current, logout: event.target.checked } : null)} className="size-4 accent-red-600" />Logout connected clients</label>
-            <p className="mt-2 text-[11px] leading-5 text-[#888]">When unchecked, connected clients stay online but cannot use LocalPilot until the account is unbanned.</p>
+            <p className="mt-4 text-[11px] leading-5 text-[#888]">Connected clients will be logged out when this account is banned.</p>
             {banDialog.error && <p role="alert" className="mt-3 text-xs text-red-600 dark:text-red-400">{banDialog.error}</p>}
             <div className="mt-6 flex justify-end gap-2"><button type="button" onClick={() => setBanDialog(null)} className="h-10 rounded-full border border-[#ddd] px-4 text-xs hover:bg-[#f4f4f4] dark:border-[#444] dark:hover:bg-[#222]">Cancel</button><button type="button" disabled={savingAccount === banDialog.row.id} onClick={() => void confirmBan()} className="h-10 rounded-full bg-red-600 px-5 text-xs font-medium text-white hover:bg-red-700 disabled:opacity-50">{savingAccount === banDialog.row.id ? 'Banning…' : 'Ban account'}</button></div>
           </section>

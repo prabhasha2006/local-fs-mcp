@@ -33,9 +33,9 @@ export function AuthControl({ mode, run, onError }: { mode: AuthMode; run: Run; 
         </span>
         <select className="cursor-pointer h-9.5 min-w-[130px] bg-transparent border-0 pl-0" aria-label="Authentication" value={mode} onChange={(e) => change(e.target.value as AuthMode)}>
           <option value="oauth">OAuth sign-in</option>
-          {/* <option value="bearer">API key header</option> */}
+          {/* <option value="bearer">API key header</option>
           <option value="url">Secret URL</option>
-          {/* <option value="none">No auth (unsafe)</option> */}
+          <option value="none">No auth (unsafe)</option> */}
         </select>
       </div>
       {mode === 'url' && (

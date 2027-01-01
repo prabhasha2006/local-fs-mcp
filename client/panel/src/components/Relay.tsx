@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { X, Cloud } from 'lucide-react';
 import Swal from 'sweetalert2';
 import type { RelayStatus } from '../../../shared/types';
 import type { Run } from '../App';
@@ -6,15 +7,25 @@ import { api } from '../lib/api';
 
 /** The LocalPilot Server tab of the connection popup. */
 export function RelayOption({ relay, run }: { relay: RelayStatus; run: Run }) {
+  const [copied, setCopied] = useState(false);
+  const copyUrl = async () => {
+    try {
+      await navigator.clipboard.writeText(relay.url ?? '');
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch (error) {
+      void Swal.fire({ icon: 'error', title: 'Copy failed', text: error instanceof Error ? error.message : 'Could not copy URL.', background: '#151515', color: '#fff' });
+    }
+  };
   const status = relay.banned ? 'Banned' : !relay.enabled ? 'Off' : relay.online ? 'Connected' : relay.error || 'Connecting…';
   return (
-    <div className="space-y-3">
+    <div className="flex min-h-0 flex-1 flex-col gap-3">
       <p>No tunnel needed. Requests and file contents pass through the LocalPilot Server.</p>
       <p className="text-[#777]">Limits: 2 MB per message.</p>
       <div className="flex flex-wrap items-center gap-2" role="status" aria-live="polite">
         <span className={relay.banned ? 'inline-flex items-center gap-2 text-red-400' : relay.online ? 'inline-flex items-center gap-2 text-emerald-400' : 'inline-flex items-center gap-2 text-amber-400'}>
           {/* <span className={relay.online ? 'h-2 w-2 rounded-full bg-emerald-400' : 'h-2 w-2 rounded-full bg-amber-400'} /> */}
-          <span className="text-white">Status: <b className={relay.banned ? 'text-red-400' : relay.online ? 'text-emerald-400' : ''}>{status}</b></span>
+          <span className={`flex items-center gap-2 ${relay.banned ? 'text-red-400' : relay.online ? 'text-emerald-400' : 'text-white'}`}><Cloud size={18} strokeWidth={2.25} /> <b>{status}</b></span>
         </span>
         {relay.enabled && !relay.online && (
           <button type="button" className="secondary" onClick={() => run('/relay/reconnect', 'POST', {})}>
@@ -24,22 +35,27 @@ export function RelayOption({ relay, run }: { relay: RelayStatus; run: Run }) {
       </div>
       {relay.banned && <p className="rounded-lg border border-red-400/20 bg-red-400/5 px-3 py-2 text-red-300">{relay.error || 'Your account has been banned.'}</p>}
       {relay.url && <p className="break-all rounded-lg border border-white/10 px-3 py-2 text-white">{relay.url}</p>}
-      <div className="flex flex-wrap gap-2">
+      <div className="mt-auto flex flex-wrap gap-2">
         <button type="button" onClick={() => run('/relay', 'PUT', { enabled: !relay.enabled })}>
           {relay.enabled ? 'Disconnect' : 'Connect'}
         </button>
         {relay.url && (
-          <button
-            type="button"
-            className="secondary"
-            onClick={() => {
-              if (confirm('Make a new link? The old link stops working and all AI clients using it are signed out.')) {
-                run('/relay/link', 'POST', {});
-              }
-            }}
-          >
-            New link
-          </button>
+          <>
+            <button
+              type="button"
+              className="secondary"
+              onClick={() => {
+                if (confirm('Make a new link? The old link stops working and all AI clients using it are signed out.')) {
+                  run('/relay/link', 'POST', {});
+                }
+              }}
+            >
+              New Link
+            </button>
+            <button type="button" className="secondary ml-auto" onClick={copyUrl}>
+              {copied ? 'Copied' : 'Copy URL'}
+            </button>
+          </>
         )}
       </div>
     </div>
@@ -85,7 +101,9 @@ export function AccountDetails({ relay }: { relay?: RelayStatus }) {
           >
             <div className="flex items-center justify-between">
               <h2 className="text-base font-semibold text-white">Account</h2>
-              <button type="button" className="secondary !px-3 !py-1.5" onClick={() => setOpen(false)}>Close</button>
+              <button type="button" className="secondary !size-8 !min-h-0 !justify-center !rounded-full !p-0" aria-label="Close account" title="Close" onClick={() => setOpen(false)}>
+                <X size={17} />
+              </button>
             </div>
             <section className="flex items-center justify-between gap-3 rounded-lg border border-white/10 p-4">
               <div>

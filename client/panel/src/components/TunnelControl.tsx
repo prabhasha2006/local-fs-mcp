@@ -1,13 +1,13 @@
 import { useState } from 'react';
-import { Ban } from 'lucide-react';
+import { Ban, X } from 'lucide-react';
 import Swal from 'sweetalert2';
-import type { AuthMode, RelayStatus } from '../../../shared/types';
+import type { RelayStatus } from '../../../shared/types';
 import type { Run } from '../App';
 import { api } from '../lib/api';
 import { RelayOption } from './Relay';
 
 type Props = {
-  url?: string; mode: AuthMode; run: Run; onError: (e: Error) => void; relay?: RelayStatus; runRelay: Run;
+  url?: string; run: Run; onError: (e: Error) => void; relay?: RelayStatus; runRelay: Run;
 };
 
 const OPTIONS = {
@@ -46,16 +46,14 @@ const OPTIONS = {
 
 type Option = keyof typeof OPTIONS;
 
-const optionFor = (url?: string): Option =>
-  url?.includes('ngrok') ? 'ngrok' : url?.includes('trycloudflare') ? 'cloudflare' : 'devtunnels';
-
-export function TunnelControl({ url, mode, run, onError, relay, runRelay }: Props) {
+export function TunnelControl({ url, run, onError, relay, runRelay }: Props) {
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState('');
-  const [copied, setCopied] = useState(false);
+  const [copiedKey, setCopiedKey] = useState(false);
+  const [copiedUrl, setCopiedUrl] = useState(false);
   const [option, setOption] = useState<Option | 'localpilot'>('localpilot');
   const selected = OPTIONS[option === 'localpilot' ? 'devtunnels' : option];
-  const relayUrl = relay?.enabled ? relay.url : undefined;
+
 
   const show = () => {
     setDraft(url ?? '');
@@ -63,21 +61,44 @@ export function TunnelControl({ url, mode, run, onError, relay, runRelay }: Prop
     setOpen(true);
   };
 
-  const copy = async () => {
+
+  const copyApiKey = async () => {
     try {
-      let link = relayUrl ?? `${url}/mcp`;
-      if (!relayUrl && mode === 'url') link += `/${(await api<{ token: string }>('/token')).token}`;
-      await navigator.clipboard.writeText(link);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
+      const { token } = await api<{ token: string }>('/token');
+      await navigator.clipboard.writeText(token);
+      setCopiedKey(true);
+      setTimeout(() => setCopiedKey(false), 2000);
     } catch (e) {
       onError(e as Error);
     }
   };
 
+  const copyTunnelUrl = async () => {
+    try {
+      const baseUrl = draft.trim().replace(/\/+$/, '');
+      if (!baseUrl) throw new Error('Enter the tunnel URL first.');
+      await navigator.clipboard.writeText(`${baseUrl}/mcp`);
+      setCopiedUrl(true);
+      setTimeout(() => setCopiedUrl(false), 2000);
+    } catch (e) {
+      onError(e as Error);
+    }
+  };
+
+
+
+
+
+
+
+
+
   return (
     <>
-      {relay?.banned && <button type="button" className="inline-flex items-center justify-center text-red-400 hover:text-red-300" aria-label="Account banned" title="Account banned" onClick={() => void Swal.fire({ icon: 'error', title: 'Account banned', text: relay.error || 'Your account has been deactivated.', confirmButtonText: 'OK', background: '#151515', color: '#fff' })}><Ban size={17} /></button>}
+      {relay?.banned && <button type="button" className="secondary !min-h-0 !justify-center !rounded-full bg-rose-500" aria-label="Account banned" title="Account banned" onClick={() => void Swal.fire({ icon: 'error', title: 'Account banned', text: relay.error || 'Your account has been deactivated.', confirmButtonText: 'OK', background: '#151515', color: '#fff' })}>
+        <Ban size={18} />
+        Deactivated
+      </button>}
       <button type="button" className="secondary group inline-flex items-center gap-2" onClick={show}>
         {relay && !relay.banned && (
           <span
@@ -92,19 +113,23 @@ export function TunnelControl({ url, mode, run, onError, relay, runRelay }: Prop
           </span>
         )}
         Tunnel
-        {relay?.enabled && relay.online && <span className="rounded-full border border-emerald-400/20 bg-emerald-400/10 px-2 py-0.5 text-[10px] font-medium text-emerald-300 transition-colors group-hover:border-emerald-400 group-hover:bg-emerald-400 group-hover:text-emerald-950">{relay.planLevel === 2 ? 'Pro Plan' : relay.planLevel === 3 ? 'Business Plan' : 'Free Plan'}</span>}
+        {!relay?.banned && relay?.enabled && relay.online && <span className="rounded-full border border-emerald-400/20 bg-emerald-400/10 px-2 py-0.5 text-[10px] font-medium text-emerald-300 transition-colors group-hover:border-emerald-400 group-hover:bg-emerald-400 group-hover:text-emerald-950">{relay.planLevel === 2 ? 'Pro Plan' : relay.planLevel === 3 ? 'Business Plan' : 'Free Plan'}</span>}
       </button>
-      {relay?.enabled && relay.online && <button type="button" className="secondary" onClick={copy}>{copied ? 'Copied' : 'Copy URL'}</button>}
       {open && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4" onClick={() => setOpen(false)}>
           <div
             role="dialog"
             aria-modal="true"
             aria-label="Tunnel"
-            className="w-full max-w-lg space-y-4 rounded-xl border border-white/10 bg-[#111] p-5 text-sm text-[#bbb]"
+            className="flex w-full min-h-[30rem] max-w-lg flex-col space-y-4 rounded-xl border border-white/10 bg-[#111] p-5 text-sm text-[#bbb]"
             onClick={(e) => e.stopPropagation()}
           >
-            <h2 className="text-base font-semibold text-white">Connection</h2>
+            <div className="flex items-center justify-between">
+              <h2 className="text-base font-semibold text-white">Connection</h2>
+              <button type="button" className="secondary !size-8 !min-h-0 !justify-center !rounded-full !p-0" aria-label="Close connection" title="Close" onClick={() => setOpen(false)}>
+                <X size={17} />
+              </button>
+            </div>
             <div className="flex flex-nowrap gap-2">
               <button
                 type="button"
@@ -130,9 +155,7 @@ export function TunnelControl({ url, mode, run, onError, relay, runRelay }: Prop
             {option === 'localpilot' && relay ? (
               <>
                 <RelayOption relay={relay} run={runRelay} />
-                <div className="flex justify-end">
-                  <button type="button" className="secondary" onClick={() => setOpen(false)}>Close</button>
-                </div>
+
               </>
             ) : (
               <>
@@ -147,8 +170,21 @@ export function TunnelControl({ url, mode, run, onError, relay, runRelay }: Prop
                   value={draft}
                   onChange={(e) => setDraft(e.target.value)}
                 />
-                <div className="flex justify-end gap-2">
-                  <button type="button" className="secondary" onClick={() => setOpen(false)}>Close</button>
+                <div className="mt-auto flex justify-end gap-2">
+
+                  <button
+                    type="button"
+                    className="secondary"
+                    onClick={() => {
+                      if (confirm('Regenerate the API key? Connected clients using the old key will stop working until you give them the new one.')) {
+                        run('/token', 'POST', undefined);
+                      }
+                    }}
+                  >
+                    Regenerate API
+                  </button>
+                  <button type="button" className="secondary" onClick={copyApiKey}>{copiedKey ? 'Copied' : 'Copy API Key'}</button>
+                  <button type="button" className="secondary" onClick={copyTunnelUrl}>{copiedUrl ? 'Copied' : 'Copy URL'}</button>
                   <button type="button" onClick={() => { run('/tunnel', 'PUT', { url: draft }); setOpen(false); }}>Save</button>
                 </div>
               </>

@@ -21,18 +21,20 @@ export function DiffView({ before, after, compact = false }: { before: string; a
 
   return (
     <pre className="max-h-96 overflow-auto rounded-lg border border-white/[0.10] bg-[#090909] py-2 font-mono text-[11px] leading-6 text-[#bdbdbd]">
-      {visible.map((row, i) => (
-        <div key={i} className={row.type === 'added'
+      <div className="min-w-max">
+        {visible.map((row, i) => (
+        <div key={i} className={`w-full min-w-max ${row.type === 'added'
           ? 'border-l-2 border-emerald-400 bg-emerald-400/[0.14] text-emerald-100'
           : row.type === 'removed'
             ? 'border-l-2 border-red-400 bg-red-400/[0.14] text-red-100'
-            : 'border-l-2 border-transparent text-[#a5a5a5]'}>
+            : 'border-l-2 border-transparent text-[#a5a5a5]'}`}>
           <span className="inline-block w-12 select-none pr-2 text-right text-[#666]">{row.oldLine ?? ''}</span>
           <span className="inline-block w-12 select-none pr-2 text-right text-[#666]">{row.newLine ?? ''}</span>
           <span className="inline-block w-4 select-none">{row.type === 'added' ? '+' : row.type === 'removed' ? '-' : ' '}</span>
           <span>{row.value}</span>
         </div>
-      ))}
+        ))}
+      </div>
     </pre>
   );
 }
