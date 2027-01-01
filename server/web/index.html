@@ -1,78 +1,211 @@
 <!doctype html>
 <html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#090909" />
-    <link rel="icon" type="image/svg+xml" href="https://cdn.evelocore.com/files/Evelocore/projects/localpilot/icon.svg" />
-    <meta name="description" content="LocalPilot connects AI assistants to the files and tools on your computer. Choose what they can access, review changes and stay in control." />
-    <meta name="robots" content="index, follow" />
-    <meta property="og:type" content="website" />
-    <meta property="og:site_name" content="LocalPilot" />
-    <meta property="og:title" content="LocalPilot — Your AI tools. Your computer." />
-    <meta property="og:description" content="Connect AI assistants to the files and tools on your computer. Choose what they can access, review changes and stay in control." />
-    <title>LocalPilot — Your AI tools. Your computer.</title>
-    <link rel="stylesheet" href="/src/landing.css" />
-  </head>
-  <body class="min-w-[320px] bg-[#090909] font-sans text-[#eee] antialiased">
-    <header class="flex h-[74px] items-center border-b border-[#242424] px-6 sm:px-[7vw]">
-      <a class="inline-flex items-center gap-2.5 text-[15px] font-semibold tracking-tight text-[#f0f0ec] no-underline" href="/">
-        <img src="https://cdn.evelocore.com/files/Evelocore/projects/localpilot/icon.svg" alt="" class="size-[34px] object-contain" />
-        localpilot <span class="font-normal text-[#777]">/ app</span>
-      </a>
-    </header>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LocalPilot | Let AI work on your computer, on your terms</title>
+<meta name="description" content="LocalPilot is an MCP server that lets AI assistants read files, propose edits and run commands in folders you choose.">
+<meta name="theme-color" content="#0d0e1c">
+<meta property="og:type" content="website">
+<meta property="og:title" content="LocalPilot: your AI tools, your computer">
+<meta property="og:description" content="Share chosen folders with any MCP client. Review every change.">
+<link rel="icon" type="image/svg+xml" href="https://cdn.evelocore.com/files/Evelocore/projects/localpilot/icon.svg">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Figtree:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn-uicons.flaticon.com/2.6.0/uicons-regular-rounded/css/uicons-regular-rounded.css">
+<script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<script>tailwind.config={theme:{extend:{colors:{ink:'#0d0e1c',panel:'#161830',line:'#2b2e55',peri:'#8096ff',mint:'#88ffd1',pink:'#ff5cd6',mute:'#a6a9c8'},fontFamily:{sans:['Figtree','system-ui','sans-serif'],display:['"Bricolage Grotesque"','system-ui','sans-serif']}}}}</script>
+<style type="text/tailwindcss">
+  h2{@apply font-display font-bold text-4xl sm:text-5xl tracking-tight}
+  .btn{@apply inline-flex items-center justify-center rounded-full px-6 py-3 font-semibold transition hover:-translate-y-0.5}
+  .wrap{@apply mx-auto max-w-6xl px-6}
+  details{@apply border-b border-line py-5}
+  summary{@apply cursor-pointer font-semibold text-lg}
+  details p{@apply mt-3 text-mute max-w-2xl}
+  :focus-visible{@apply outline outline-2 outline-offset-2 outline-mint}
+</style>
+<style>
+body{background-image:radial-gradient(60rem 40rem at 80% -5%,#5d68ff3d,transparent 70%),radial-gradient(40rem 30rem at -10% 35%,#ff5cd61f,transparent 70%)}
+.glow{background-image:radial-gradient(18rem circle at var(--x,-30rem) var(--y,-30rem),#8096ff2e,transparent 70%);border:1px solid #2b2e55}
+.track{display:flex;width:max-content;animation:run 30s linear infinite}.track:hover{animation-play-state:paused}@keyframes run{to{transform:translateX(-50%)}}
+@media(max-width:767px){.pipe{transform:rotate(90deg);margin:1rem auto;width:5rem}}
+@media(prefers-reduced-motion:reduce){.track{animation:none}}
+html{scroll-behavior:smooth}@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}</style>
+</head>
+<body class="bg-ink text-white font-sans antialiased overflow-x-hidden">
 
-    <main class="mx-auto w-[min(1120px,calc(100%-48px))]">
-      <section class="flex min-h-[620px] flex-col items-start py-24 sm:min-h-[660px] sm:py-28">
-        <span class="font-mono text-[10px] tracking-[.15em] text-[#81817c]">MEET LOCALPILOT</span>
-        <h1 class="mt-6 font-serif text-[clamp(62px,9vw,112px)] font-medium leading-[.9] tracking-[-.065em] text-[#f1f0eb]">
-          Your AI tools.<br /><em class="font-normal text-[#888883]">Your computer.</em>
-        </h1>
-        <p class="mt-8 max-w-[510px] text-base leading-[1.8] text-[#999994]">
-          LocalPilot connects AI assistants to the files and tools on your computer. Choose what they can access, review changes and stay in control.
-        </p>
-        <a class="mt-8 inline-flex min-h-12 items-center gap-7 rounded-[9px] border border-[#eee] bg-[#eee] px-[18px] text-xs font-semibold text-[#090909] no-underline transition hover:bg-white" href="#">
-          Download LocalPilot <span aria-hidden="true" class="text-lg">↘</span>
-        </a>
-        <div class="mt-auto flex items-center gap-3 pt-20 font-mono text-[10px] tracking-[.12em] text-[#686863]">
-          <span class="h-px w-[35px] bg-[#555]"></span>LOCALPILOT · YOUR LOCAL WORKSPACE
-        </div>
-      </section>
+<header class="sticky top-0 z-20 bg-ink/85 backdrop-blur border-b border-line">
+  <nav class="wrap flex h-16 items-center justify-between">
+    <a href="#" class="flex items-center gap-2 font-display font-bold text-xl"><img src="https://cdn.evelocore.com/files/Evelocore/projects/localpilot/icon.svg" alt="" class="size-8">LocalPilot</a>
+    <div class="flex items-center gap-6 text-mute text-sm">
+      <a class="hidden sm:block hover:text-white" href="#setup">Setup</a>
+      <a class="hidden sm:block hover:text-white" href="#control">Permissions</a>
+      <a class="hidden sm:block hover:text-white" href="#faq">FAQ</a>
+      <a class="btn bg-white text-ink !py-2" data-download href="#">Download</a>
+    </div>
+  </nav>
+</header>
 
-      <section class="grid gap-10 border-t border-[#242424] py-16 sm:grid-cols-[.9fr_1.1fr] sm:gap-20 sm:py-20">
-        <div>
-          <span class="font-mono text-[10px] tracking-[.15em] text-[#81817c]">BUILT AROUND CONTROL / 01</span>
-          <h2 class="mt-4 font-serif text-[clamp(38px,5vw,58px)] leading-none tracking-[-.05em]">Work locally.<br />Stay in control.</h2>
-        </div>
-        <div class="grid">
-          <article class="grid grid-cols-[40px_1fr] gap-4 border-b border-[#222] py-5 first:pt-0">
-            <span class="grid size-[34px] place-items-center rounded-[10px] border border-[#303030] text-lg text-[#aaa]" aria-hidden="true">▤</span>
-            <div><h3 class="mb-1 text-sm font-medium text-[#e7e7e2]">Your folders stay yours.</h3><p class="max-w-[440px] text-xs leading-[1.8] text-[#858580]">Choose exactly which folders are available to connected tools. Nothing is shared by default.</p></div>
-          </article>
-          <article class="grid grid-cols-[40px_1fr] gap-4 border-b border-[#222] py-5">
-            <span class="grid size-[34px] place-items-center rounded-[10px] border border-[#303030] text-lg text-[#aaa]" aria-hidden="true">◇</span>
-            <div><h3 class="mb-1 text-sm font-medium text-[#e7e7e2]">Changes stay reviewable.</h3><p class="max-w-[440px] text-xs leading-[1.8] text-[#858580]">Keep visibility over proposed edits and the actions performed through your connection.</p></div>
-          </article>
-          <article class="grid grid-cols-[40px_1fr] gap-4 border-b border-[#222] py-5">
-            <span class="grid size-[34px] place-items-center rounded-[10px] border border-[#303030] text-lg text-[#aaa]" aria-hidden="true">◉</span>
-            <div><h3 class="mb-1 text-sm font-medium text-[#e7e7e2]">Know what is happening.</h3><p class="max-w-[440px] text-xs leading-[1.8] text-[#858580]">See which tools are connected and what they are doing, without losing sight of your workspace.</p></div>
-          </article>
-        </div>
-      </section>
+<main>
+<section class="wrap grid gap-14 py-20 lg:grid-cols-2 lg:items-center lg:py-28">
+  <div>
+    <h1 class="hero font-display font-bold text-5xl sm:text-7xl leading-[.98] tracking-tight">Your AI can work on your PC. You hold the controls.</h1>
+    <p class="hero mt-6 max-w-lg text-lg text-mute">LocalPilot is an MCP server for your computer. Connect your AI assistant, share the folders you choose, and let it read files, propose edits and run commands.</p>
+    <div class="hero mt-8 flex flex-wrap gap-3">
+      <a class="btn bg-peri text-ink" data-download href="#"><i class="fi fi-rr-download mr-2" aria-hidden="true"></i>Download LocalPilot</a>
+      <a class="btn border border-line" href="#setup">See how to connect</a>
+    </div>
+  </div>
 
-      <section class="grid gap-10 border-t border-[#242424] py-16 sm:grid-cols-2 sm:gap-20 sm:py-[72px]">
-        <div><span class="font-mono text-[10px] tracking-[.15em] text-[#81817c]">THE LOCALPILOT APP / 02</span><h2 class="mt-4 font-serif text-[clamp(38px,5vw,58px)] leading-none tracking-[-.05em]">Your setup.<br />Your workflow.</h2></div>
-        <div class="self-end">
-          <p class="mb-5 max-w-[450px] text-sm leading-[1.8] text-[#999994]">Run LocalPilot on your computer and connect it to your AI tools. Manage folder access, review file changes and run supported commands from one place.</p>
-          <a class="inline-flex items-center gap-2 text-xs text-[#e5e5df] no-underline hover:text-white" href="#">Download LocalPilot <span aria-hidden="true">→</span></a>
-        </div>
-      </section>
+  <div class="hero rounded-3xl border border-line bg-panel shadow-2xl shadow-peri/20">
+    <div class="flex justify-between border-b border-line px-5 py-4 text-sm"><b>Try it: review a change</b><span id="status" class="text-pink" aria-live="polite">Waiting for review</span></div>
+    <div id="diff" class="p-5 font-mono text-[13px] leading-7 overflow-x-auto">
+      <p class="text-mute">Your AI wants to edit src/config.js</p>
+      <pre class="mt-3"><span class="block rounded bg-pink/15 px-2 text-pink">- const retries = 1;</span><span class="block rounded bg-mint/15 px-2 text-mint">+ const retries = 3;</span></pre>
+    </div>
+    <div class="flex gap-3 px-5 pb-5">
+      <button class="btn flex-1 bg-mint text-ink" data-review="yes">Accept change</button>
+      <button class="btn flex-1 border border-line" data-review="no">Reject</button>
+    </div>
+  </div>
+</section>
 
-      <footer class="flex min-h-[90px] flex-wrap items-center justify-between gap-5 border-t border-[#242424] py-6 font-mono text-[9px] tracking-[.1em] text-[#62625d]">
-        <a class="inline-flex items-center gap-2.5 font-sans text-[13px] font-semibold tracking-tight text-[#f0f0ec] no-underline" href="/"><img src="https://cdn.evelocore.com/files/Evelocore/projects/localpilot/icon.svg" alt="" class="size-[30px] object-contain" />localpilot</a>
-        <span>TOOLS WITH CLEAR BOUNDARIES.</span><span>© 2027 LOCALPILOT</span>
-      </footer>
-    </main>
-  </body>
+<section class="wrap py-12"><h2 class="text-center">How a request travels</h2><div class="mt-10 grid items-center md:grid-cols-[1fr_8rem_1fr_8rem_1fr]"><div class="glow rounded-3xl bg-panel p-6 text-center"><i class="fi fi-rr-comment-alt text-mint text-2xl leading-none" aria-hidden="true"></i><h3 class="mt-3 text-lg font-semibold">Your AI app</h3><p class="text-sm text-mute">Asks to read, edit or run</p></div><div class="pipe h-10" aria-hidden="true"></div><div class="glow rounded-3xl bg-panel p-6 text-center"><i class="fi fi-rr-shield-check text-mint text-2xl leading-none" aria-hidden="true"></i><h3 class="mt-3 text-lg font-semibold">LocalPilot</h3><p class="text-sm text-mute">Checks your permissions</p></div><div class="pipe h-10" aria-hidden="true"></div><div class="glow rounded-3xl bg-panel p-6 text-center"><i class="fi fi-rr-folder text-mint text-2xl leading-none" aria-hidden="true"></i><h3 class="mt-3 text-lg font-semibold">Your folder</h3><p class="text-sm text-mute">Only what you shared</p></div></div></section>
+<div class="overflow-hidden py-6" aria-label="Available tools"><div class="track"><span class="mx-2 rounded-full border border-line bg-panel px-5 py-2 font-mono text-sm text-mute">list_roots</span><span class="mx-2 rounded-full border border-line bg-panel px-5 py-2 font-mono text-sm text-mute">list_dir</span><span class="mx-2 rounded-full border border-line bg-panel px-5 py-2 font-mono text-sm text-mute">read_file</span><span class="mx-2 rounded-full border border-line bg-panel px-5 py-2 font-mono text-sm text-mute">search</span><span class="mx-2 rounded-full border border-line bg-panel px-5 py-2 font-mono text-sm text-mute">create_file</span><span class="mx-2 rounded-full border border-line bg-panel px-5 py-2 font-mono text-sm text-mute">patch_file</span><span class="mx-2 rounded-full border border-line bg-panel px-5 py-2 font-mono text-sm text-mute">delete_file</span><span class="mx-2 rounded-full border border-line bg-panel px-5 py-2 font-mono text-sm text-mute">run_command</span><span class="mx-2 rounded-full border border-line bg-panel px-5 py-2 font-mono text-sm text-mute">run_powershell</span><span class="mx-2 rounded-full border border-line bg-panel px-5 py-2 font-mono text-sm text-mute">command_status</span><span class="mx-2 rounded-full border border-line bg-panel px-5 py-2 font-mono text-sm text-mute">stop_command</span><span class="mx-2 rounded-full border border-line bg-panel px-5 py-2 font-mono text-sm text-mute">list_changes</span><span class="mx-2 rounded-full border border-line bg-panel px-5 py-2 font-mono text-sm text-mute">discard_change</span><span class="contents" aria-hidden="true"><span class="mx-2 rounded-full border border-line bg-panel px-5 py-2 font-mono text-sm text-mute">list_roots</span><span class="mx-2 rounded-full border border-line bg-panel px-5 py-2 font-mono text-sm text-mute">list_dir</span><span class="mx-2 rounded-full border border-line bg-panel px-5 py-2 font-mono text-sm text-mute">read_file</span><span class="mx-2 rounded-full border border-line bg-panel px-5 py-2 font-mono text-sm text-mute">search</span><span class="mx-2 rounded-full border border-line bg-panel px-5 py-2 font-mono text-sm text-mute">create_file</span><span class="mx-2 rounded-full border border-line bg-panel px-5 py-2 font-mono text-sm text-mute">patch_file</span><span class="mx-2 rounded-full border border-line bg-panel px-5 py-2 font-mono text-sm text-mute">delete_file</span><span class="mx-2 rounded-full border border-line bg-panel px-5 py-2 font-mono text-sm text-mute">run_command</span><span class="mx-2 rounded-full border border-line bg-panel px-5 py-2 font-mono text-sm text-mute">run_powershell</span><span class="mx-2 rounded-full border border-line bg-panel px-5 py-2 font-mono text-sm text-mute">command_status</span><span class="mx-2 rounded-full border border-line bg-panel px-5 py-2 font-mono text-sm text-mute">stop_command</span><span class="mx-2 rounded-full border border-line bg-panel px-5 py-2 font-mono text-sm text-mute">list_changes</span><span class="mx-2 rounded-full border border-line bg-panel px-5 py-2 font-mono text-sm text-mute">discard_change</span></span></div></div>
+
+<section id="setup" class="wrap py-20 scroll-mt-16">
+  <h2>Connected in three steps</h2>
+  <ol class="mt-10 grid gap-5 md:grid-cols-3">
+    <li class="step glow rounded-2xl bg-panel p-6"><span class="font-display text-4xl text-peri">1</span><div class="mt-4"><i class="fi fi-rr-rocket-lunch text-mint text-2xl leading-none" aria-hidden="true"></i></div><h3 class="mt-3 text-xl font-semibold">Start LocalPilot</h3><p class="mt-2 text-mute">With Node.js 22 or newer, install and run it.</p><code class="mt-4 block rounded-lg bg-ink p-3 text-sm text-mint">npm install<br>npm start</code></li>
+    <li class="step glow rounded-2xl bg-panel p-6"><span class="font-display text-4xl text-peri">2</span><div class="mt-4"><i class="fi fi-rr-folder-open text-mint text-2xl leading-none" aria-hidden="true"></i></div><h3 class="mt-3 text-xl font-semibold">Share a folder</h3><p class="mt-2 text-mute">Open the panel, add a folder and choose what is allowed in it.</p><code class="mt-4 block rounded-lg bg-ink p-3 text-sm text-mint">http://localhost:8788</code></li>
+    <li class="step glow rounded-2xl bg-panel p-6"><span class="font-display text-4xl text-peri">3</span><div class="mt-4"><i class="fi fi-rr-plug-connection text-mint text-2xl leading-none" aria-hidden="true"></i></div><h3 class="mt-3 text-xl font-semibold">Add it to your AI tool</h3><p class="mt-2 text-mute">Paste the server address into any MCP client that supports HTTP. Cloud apps need a secure tunnel to this port only.</p><code class="mt-4 block rounded-lg bg-ink p-3 text-sm text-mint break-all">http://localhost:8790/mcp</code><button id="copy" class="mt-3 text-sm text-peri underline">Copy address</button></li>
+  </ol>
+</section>
+
+<section id="control" class="wrap py-20 scroll-mt-16">
+  <h2>You set the limits, folder by folder</h2>
+  <p class="mt-4 max-w-xl text-mute">Nothing is shared until you add it. Pick a setting to see what your assistant can do.</p>
+  <div class="mt-10 grid gap-6 md:grid-cols-[260px_1fr]">
+    <div class="flex flex-col gap-2">
+      <button class="mode rounded-xl border border-line p-4 text-left" data-mode="0"><i class="fi fi-rr-eye mr-3 align-middle" aria-hidden="true"></i>Read only</button>
+      <button class="mode rounded-xl border border-line p-4 text-left" data-mode="1"><i class="fi fi-rr-edit mr-3 align-middle" aria-hidden="true"></i>Propose changes</button>
+      <button class="mode rounded-xl border border-line p-4 text-left" data-mode="2"><i class="fi fi-rr-terminal mr-3 align-middle" aria-hidden="true"></i>Allow commands</button>
+    </div>
+    <div id="modeBox" class="rounded-2xl bg-panel p-8" aria-live="polite">
+      <h3 id="modeTitle" class="font-display text-3xl"></h3>
+      <p id="modeText" class="mt-3 max-w-xl text-mute"></p>
+      <p id="modeTools" class="mt-6 font-mono text-sm leading-8 text-mint"></p>
+    </div>
+  </div>
+  <div class="mt-14 grid gap-8 sm:grid-cols-3">
+    <div class="glow rounded-2xl bg-panel p-6"><i class="fi fi-rr-undo text-peri text-2xl leading-none" aria-hidden="true"></i><h3 class="mt-4 text-xl font-semibold">Review and undo</h3><p class="mt-2 text-mute">See the diff before it reaches disk, then undo or redo accepted changes. Auto-accept is optional.</p></div>
+    <div class="glow rounded-2xl bg-panel p-6"><i class="fi fi-rr-lock text-peri text-2xl leading-none" aria-hidden="true"></i><h3 class="mt-4 text-xl font-semibold">Secrets are blocked</h3><p class="mt-2 text-mute">File tools refuse .env files, .ssh, .aws, .git and common private key files.</p></div>
+    <div class="glow rounded-2xl bg-panel p-6"><i class="fi fi-rr-key text-peri text-2xl leading-none" aria-hidden="true"></i><h3 class="mt-4 text-xl font-semibold">Choose how to sign in</h3><p class="mt-2 text-mute">Use OAuth, a bearer token or a secret URL. Commands are disabled if authentication is off.</p></div>
+  </div>
+</section>
+
+<section id="faq" class="wrap py-20 scroll-mt-16">
+  <h2>Questions</h2>
+  <div class="mt-8">
+    <details><summary>Which AI apps work with it?</summary><p>Any client that supports MCP over HTTP. Sign-in options differ between apps, so pick the one yours supports.</p></details>
+    <details><summary>Are commands sandboxed?</summary><p>No. A command runs with your user account’s access and can reach beyond the shared folder. Read each one before approving, and keep auto-run off unless you trust the task.</p></details>
+    <details><summary>Does my data stay on my computer?</summary><p>LocalPilot runs on your computer, but anything your assistant reads is sent to that AI service. Share only what you are comfortable sending.</p></details>
+    <details><summary>Are there file limits?</summary><p>File tools work with text files up to 1 MB. Binary files are not supported.</p></details>
+  </div>
+</section>
+
+<section class="wrap py-16">
+  <div class="cta rounded-[2rem] bg-peri px-8 py-14 text-center text-ink">
+    <h2>Give your assistant a folder, not your whole PC.</h2>
+    <a class="btn mt-8 bg-ink text-white" data-download href="#"><i class="fi fi-rr-download mr-2" aria-hidden="true"></i>Download LocalPilot</a>
+  </div>
+</section>
+</main>
+
+<footer class="border-t border-line">
+  <div class="wrap flex flex-wrap justify-between gap-4 py-8 text-sm text-mute">
+    <span>© 2027 LocalPilot</span>
+    <span>Made by <a class="text-white underline" href="https://evelocore.com" target="_blank" rel="noopener">Evelocore</a></span>
+  </div>
+</footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/motion@11.18.2/dist/motion.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/lottie-web/5.12.2/lottie.min.js"></script>
+<script>
+const DOWNLOAD_URL = '#'; // TODO: put your real download link here
+const $ = s => document.querySelector(s), $$ = s => document.querySelectorAll(s);
+$$('[data-download]').forEach(a => a.href = DOWNLOAD_URL);
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const pop = el => !calm && window.Motion && Motion.animate(el, {opacity:[0,1], y:[14,0]}, {duration:.45});
+
+
+// Lottie animations, built here. To use a LottieFiles JSON instead, pass path:'file.json' to loadAnimation.
+const v = k => ({a:0,k});
+const move = (from, to, t0, t1) => ({a:1,k:[{t:t0,s:from,o:{x:.5,y:0},i:{x:.5,y:1}},{t:t1,s:to}]});
+const layer = (items, p, extra = {}) => ({ty:4,ip:0,op:90,st:0,ks:{o:v(100),r:v(0),p,a:v([0,0,0]),s:v([100,100,100])},shapes:[{ty:'gr',it:[...items,{ty:'tr',p:v([0,0]),a:v([0,0]),s:v([100,100]),r:v(0),o:v(100)}]}],...extra});
+const dot = (color, size) => [{ty:'el',p:v([0,0]),s:v([size,size])},{ty:'fl',c:v(color),o:v(100)}];
+const doc = (w, h, layers) => ({v:'5.12.2',fr:45,ip:0,op:90,w,h,layers});
+const mint = [.53,1,.82,1], pink = [1,.36,.84,1], line = [.17,.18,.33,1];
+const flow = doc(128, 40, [
+  ...[0,1,2].map(n => layer(dot(mint,9), move([0,14,0],[128,14,0],n*15,n*15+45))),
+  layer(dot(pink,7), move([128,28,0],[0,28,0],30,80)),
+  layer([{ty:'rc',p:v([0,0]),s:v([128,2]),r:v(1)},{ty:'fl',c:v(line),o:v(100)}], v([64,20,0]))
+]);
+const draw = {ty:'tm',s:v(0),o:v(0),m:1,e:{a:1,k:[{t:0,s:[0],o:{x:[.5],y:[0]},i:{x:[.5],y:[1]}},{t:35,s:[100]}]}};
+const stroke = {ty:'st',c:v(mint),o:v(100),w:v(7),lc:2,lj:2};
+const check = {...doc(100,100,[
+  layer([{ty:'sh',ks:v({c:false,v:[[-22,2],[-6,18],[24,-16]],i:[[0,0],[0,0],[0,0]],o:[[0,0],[0,0],[0,0]]})},draw,stroke], v([50,50,0])),
+  layer([{ty:'el',p:v([0,0]),s:v([86,86])},draw,stroke], v([50,50,0]))
+]), op:45};
+function play(container, animationData, loop = true) {
+  if (!window.lottie) return;
+  const a = lottie.loadAnimation({container, animationData: structuredClone(animationData), renderer:'svg', loop, autoplay:!calm});
+  if (calm) a.goToAndStop(loop ? 30 : 44, true);
+}
+$$('.pipe').forEach(el => play(el, flow));
+
+// cursor spotlight
+$$('.glow').forEach(c => c.onpointermove = e => {
+  const r = c.getBoundingClientRect();
+  c.style.setProperty('--x', e.clientX - r.left + 'px');
+  c.style.setProperty('--y', e.clientY - r.top + 'px');
+});
+
+$$('[data-review]').forEach(b => b.onclick = () => {
+  const yes = b.dataset.review === 'yes';
+  $('#status').textContent = yes ? 'Accepted' : 'Rejected';
+  $('#status').className = yes ? 'text-mint' : 'text-mute';
+  $('#diff').innerHTML = `<p class="py-6">${yes ? 'The change is now written to disk. You can undo it from the panel.' : 'Your file was not touched. The assistant can see that you rejected it.'}</p><button class="text-peri underline" onclick="location.reload()">Start again</button>`;
+  $$('[data-review]').forEach(x => { x.disabled = true; x.classList.add('opacity-40'); });
+  pop($('#diff'));
+  if (yes) { const box = document.createElement('div'); box.className = 'mx-auto size-24'; $('#diff').prepend(box); play(box, check, false); }
+});
+
+const modes = [
+  ['Read only','Your assistant can browse, open and search files. It cannot change them.','list_roots · list_dir · read_file · search'],
+  ['Propose changes','It can also suggest new files, edits and deletions. They wait for your review.','create_file · patch_file · delete_file · list_changes · discard_change'],
+  ['Allow commands','It can ask to run shell or PowerShell commands. You approve them unless you turn on auto-run.','run_command · run_powershell · command_status · stop_command']
+];
+function setMode(i){
+  ['#modeTitle','#modeText','#modeTools'].forEach((s,n) => $(s).textContent = modes[i][n]);
+  $$('.mode').forEach((b,n) => { b.setAttribute('aria-pressed', n===i); b.classList.toggle('bg-peri', n===i); b.classList.toggle('text-ink', n===i); });
+  pop($('#modeBox'));
+}
+$$('.mode').forEach(b => b.onclick = () => setMode(+b.dataset.mode));
+setMode(0);
+
+$('#copy').onclick = async e => {
+  try { await navigator.clipboard.writeText('http://localhost:8790/mcp'); e.target.textContent = 'Copied'; }
+  catch { e.target.textContent = 'Select the address above to copy it'; }
+};
+
+if (window.gsap && window.ScrollTrigger && !calm) {
+  gsap.registerPlugin(ScrollTrigger);
+  gsap.from('.hero', {y:40, opacity:0, duration:.9, stagger:.12, ease:'power3.out'});
+  gsap.from('.step', {y:60, opacity:0, stagger:.2, duration:.7, scrollTrigger:{trigger:'#setup', start:'top 70%'}});
+  gsap.from('.cta', {scale:.9, scrollTrigger:{trigger:'.cta', start:'top bottom', end:'center center', scrub:true}});
+}
+</script>
+</body>
 </html>
-

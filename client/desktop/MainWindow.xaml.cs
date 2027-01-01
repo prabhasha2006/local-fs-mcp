@@ -17,6 +17,7 @@ public partial class MainWindow : Window
     private readonly HttpClient http = new() { Timeout = TimeSpan.FromSeconds(1) };
     private Process? node;
     private NotifyIcon? tray;
+    private bool exiting;
 
     private string clientDirectory = "";
 
@@ -26,8 +27,7 @@ public partial class MainWindow : Window
         clientDirectory = ResolveClientDirectory();
         SetupTray();
         Loaded += async (_, _) => await StartAsync();
-        StateChanged += (_, _) => { if (WindowState == WindowState.Minimized) HideToTray(); };
-        Closing += (_, _) => { StopNode(); tray?.Dispose(); };
+        Closing += HandleClosing;
     }
 
     private static string ResolveClientDirectory()
@@ -41,9 +41,26 @@ public partial class MainWindow : Window
         return AppContext.BaseDirectory;
     }
 
+    private void HandleClosing(object? sender, System.ComponentModel.CancelEventArgs e)
+    {
+        if (!exiting)
+        {
+            e.Cancel = true;
+            HideToTray();
+            return;
+        }
+
+        StopNode();
+        if (tray is not null)
+        {
+            tray.Visible = false;
+            tray.Dispose();
+            tray = null;
+        }
+    }
     private void SetupTray()
     {
-        tray = new NotifyIcon { Text = "LocalPilot", Icon = System.Drawing.SystemIcons.Application, Visible = true };
+        tray = new NotifyIcon { Text = "LocalPilot", Icon = new System.Drawing.Icon(Path.Combine(AppContext.BaseDirectory, "icon.ico")), Visible = true };
         var menu = new ContextMenuStrip();
         menu.Items.Add("Open LocalPilot", null, (_, _) => ShowWindow());
         var startup = new ToolStripMenuItem("Start with Windows") { CheckOnClick = true, Checked = IsStartupEnabled() };
@@ -141,7 +158,7 @@ var start = new ProcessStartInfo(runtime)
         else key.DeleteValue("LocalPilot", false);
     }
 
-    private void ExitApplication() => Close();
+    private void ExitApplication() { exiting = true; Close(); }
 
     private void StopNode()
     {
