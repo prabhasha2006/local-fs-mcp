@@ -2,3 +2,7 @@
 /panel/node_modules
 /.data
 /panel/dist
+/windows-package
+/LocalPilotSetup.exe
+/desktop/bin
+/desktop/obj

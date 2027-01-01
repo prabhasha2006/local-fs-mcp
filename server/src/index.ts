@@ -52,12 +52,13 @@ app.post('/api/device', express.json({ limit: '4kb' }), (req, res) => {
   const key = `${req.ip} ${new Date().toISOString().slice(0, 10)}`;
   const count = created.get(key) ?? 0;
   if (count >= 5) return void res.status(429).json({ error: 'Too many accounts today' });
-  const { publicKey, deviceHash } = req.body ?? {};
-  if (typeof publicKey !== 'string' || !/^[a-f0-9]{64}$/.test(deviceHash)) {
+  const { publicKey, deviceHash, regenerateLink } = req.body ?? {};
+  if (typeof publicKey !== 'string' || !/^[a-f0-9]{64}$/.test(deviceHash) ||
+      (regenerateLink !== undefined && typeof regenerateLink !== 'boolean')) {
     return void res.status(400).json({ error: 'Invalid request' });
   }
   try {
-    const { code, isNew } = register(publicKey, deviceHash);
+    const { code, isNew } = register(publicKey, deviceHash, regenerateLink === true);
     if (isNew) created.set(key, count + 1); // the cap is on new accounts, not new links
     res.json({ code });
   } catch {

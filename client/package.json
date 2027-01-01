@@ -12,6 +12,7 @@
     "build-panel": "vite build panel",
     "start": "node dist/index.js",
     "export": "node scripts/export.js",
+    "package:windows": "node scripts/package-windows.js",
     "typecheck": "tsc"
   },
   "dependencies": {

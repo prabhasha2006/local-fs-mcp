@@ -120,7 +120,7 @@ export function App() {
     <div className="flex h-dvh flex-col overflow-hidden px-6">
       {relay && <RelayApproval relay={relay} run={runRelay} />}
       <header className="shrink-0 border-b border-white/[0.08] bg-[#0b0b0b] py-3">
-        <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-4">
+        <div className="mx-auto flex w-full flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-3">
             <div className="flex size-10 items-center justify-center"><img src="/icon.svg" alt="Local Pilot" className="size-10 object-contain" /></div>
             <div>
@@ -145,7 +145,7 @@ export function App() {
           </div>
         </div>
       </header>
-      <main className="mx-auto grid min-h-0 w-full max-w-[1440px] flex-1 items-stretch gap-6 overflow-hidden py-5 lg:grid-cols-[280px_minmax(0,1fr)] lg:gap-10">
+      <main className="mx-auto grid min-h-0 w-full w-full flex-1 items-stretch gap-6 overflow-hidden py-5 lg:grid-cols-[280px_minmax(0,1fr)] lg:gap-10">
         {error && <p role="alert" className="rounded-lg border border-red-400/20 bg-red-400/[0.07] p-3 text-sm text-red-200 lg:col-span-2">{error}</p>}
         <Folders roots={state.roots} run={run} onError={fail} auth={state.auth ?? 'oauth'} />
         <Changes changes={state.changes} commands={state.commands ?? []} roots={state.roots} run={run} onUndo={() => playSound('rejected.mp3')} onRedo={() => playSound('accepted.mp3')} onClearHistory={() => playSound('rejected.mp3')} />

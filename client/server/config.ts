@@ -1,12 +1,28 @@
 import { randomBytes } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 
 // Variables already set in the shell win over the file.
 if (existsSync('.env')) process.loadEnvFile('.env');
 
-mkdirSync('.data', { recursive: true });
-export const DATA_DIR = realpathSync('.data');
+const dataPath = process.env.LOCALPILOT_DATA_DIR ?? (
+  process.env.LOCALPILOT_DESKTOP === '1'
+    ? path.join(process.env.LOCALAPPDATA ?? process.cwd(), 'LocalPilot', 'data')
+    : '.data'
+);
+mkdirSync(dataPath, { recursive: true });
+
+// When moving from the browser-launched client to the desktop app, preserve
+// its existing relay identity instead of silently creating a second account.
+if (process.env.LOCALPILOT_DESKTOP === '1') {
+  const legacyRelay = path.join(process.cwd(), '.data', 'relay.json');
+  const desktopRelay = path.join(dataPath, 'relay.json');
+  if (!existsSync(desktopRelay) && existsSync(legacyRelay)) {
+    copyFileSync(legacyRelay, desktopRelay);
+  }
+}
+
+export const DATA_DIR = realpathSync(dataPath);
 
 const tokenFile = path.join(DATA_DIR, 'token');
 if (!existsSync(tokenFile)) writeFileSync(tokenFile, randomBytes(32).toString('hex'), { mode: 0o600 });

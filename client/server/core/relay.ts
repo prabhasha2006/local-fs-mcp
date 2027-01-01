@@ -51,14 +51,14 @@ function machineId() {
 }
 
 /** Creates the account, or gives an existing one a new link. */
-async function register() {
+async function register(regenerateLink = false) {
   saved.privateKey ??= generateKeyPairSync('ed25519').privateKey.export({ type: 'pkcs8', format: 'pem' }).toString();
   const publicKey = createPublicKey(createPrivateKey(saved.privateKey)).export({ type: 'spki', format: 'pem' });
   const deviceHash = createHash('sha256').update(`localpilot:${machineId()}`).digest('hex');
   const res = await fetch(`${server}/api/device`, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ publicKey, deviceHash }),
+    body: JSON.stringify({ publicKey, deviceHash, ...(regenerateLink ? { regenerateLink: true } : {}) }),
     signal: AbortSignal.timeout(15_000),
   });
   const data = await res.json().catch(() => ({})) as { code?: string; error?: string };
@@ -241,7 +241,7 @@ export function reconnectRelay() {
 
 /** A new link. The old one and every AI client signed in through it stop working. */
 export async function regenerateLink() {
-  await register();
+  await register(true);
   void connect();
 }
 
@@ -252,3 +252,4 @@ export function decide(id: string, allow: boolean) {
 }
 
 export const startRelay = () => void connect();
+export const stopRelay = () => drop();
