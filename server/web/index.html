@@ -29,6 +29,11 @@ details p{margin-top:.75rem;color:#a6a9c8;max-width:42rem}
 @media(min-width:640px){h2{font-size:3rem;line-height:1}}
 body{background-image:radial-gradient(60rem 40rem at 80% -5%,#5d68ff3d,transparent 70%),radial-gradient(40rem 30rem at -10% 35%,#ff5cd61f,transparent 70%)}
 .glow{background-image:radial-gradient(18rem circle at var(--x,-30rem) var(--y,-30rem),#8096ff2e,transparent 70%);border:1px solid #2b2e55}
+.pipe{position:relative}.pipe::before{content:'';position:absolute;left:0;right:0;top:50%;height:2px;background:#2b2e55}
+.pipe i{position:absolute;top:50%;left:0;display:flex;padding:4px;border-radius:9999px;background:#0d0e1c;color:#88ffd1;line-height:1;transform:translate(-50%,-50%);animation:flow 6s linear infinite}
+@keyframes flow{0%{left:0;opacity:0}8%,42%{opacity:1}50%,100%{left:100%;opacity:0}}
+@media(max-width:767px){.pipe i{transform:translate(-50%,-50%) rotate(-90deg)}}
+@media(prefers-reduced-motion:reduce){.pipe i{animation-play-state:paused}}
 .track{display:flex;width:max-content;animation:run 30s linear infinite}.track:hover{animation-play-state:paused}@keyframes run{to{transform:translateX(-50%)}}
 @media(max-width:767px){.pipe{transform:rotate(90deg);margin:1rem auto;width:5rem}}
 @media(prefers-reduced-motion:reduce){.track{animation:none}}
@@ -150,11 +155,6 @@ const layer = (items, p, extra = {}) => ({ty:4,ip:0,op:90,st:0,ks:{o:v(100),r:v(
 const dot = (color, size) => [{ty:'el',p:v([0,0]),s:v([size,size])},{ty:'fl',c:v(color),o:v(100)}];
 const doc = (w, h, layers) => ({v:'5.12.2',fr:45,ip:0,op:90,w,h,layers});
 const mint = [.53,1,.82,1], pink = [1,.36,.84,1], line = [.17,.18,.33,1];
-const flow = doc(128, 40, [
-  ...[0,1,2].map(n => layer(dot(mint,9), move([0,14,0],[128,14,0],n*15,n*15+45))),
-  layer(dot(pink,7), move([128,28,0],[0,28,0],30,80)),
-  layer([{ty:'rc',p:v([0,0]),s:v([128,2]),r:v(1)},{ty:'fl',c:v(line),o:v(100)}], v([64,20,0]))
-]);
 const draw = {ty:'tm',s:v(0),o:v(0),m:1,e:{a:1,k:[{t:0,s:[0],o:{x:[.5],y:[0]},i:{x:[.5],y:[1]}},{t:35,s:[100]}]}};
 const stroke = {ty:'st',c:v(mint),o:v(100),w:v(7),lc:2,lj:2};
 const check = {...doc(100,100,[
@@ -166,7 +166,9 @@ function play(container, animationData, loop = true) {
   const a = lottie.loadAnimation({container, animationData: structuredClone(animationData), renderer:'svg', loop, autoplay:!calm});
   if (calm) a.goToAndStop(loop ? 30 : 44, true);
 }
-$$('.pipe').forEach(el => play(el, flow));
+// icons travelling along each connector (negative delays spread them out from the start)
+$$('.pipe').forEach(el => el.innerHTML = ['folder','file','trash','add-document','terminal','square-terminal']
+  .map((name, n) => `<i class="fi fi-rr-${name}" style="animation-delay:${n - 6}s"></i>`).join(''));
 
 // cursor spotlight
 $$('.glow').forEach(c => c.onpointermove = e => {
