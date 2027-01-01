@@ -18,12 +18,12 @@ localpilot/
 
 | Option | How | URL |
 |---|---|---|
-| Dev tunnels | Forward port 8790, paste the URL | Stable if the tunnel is reused |
+| Dev tunnels | Desktop app: forward port 8797; `npm start`: forward port 8790 | Stable if the tunnel is reused |
 | ngrok | Run it, paste the URL | Stable with the free dev domain |
 | Cloudflare | cloudflared, paste the URL | Quick Tunnel is temporary, testing only |
 | LocalPilot Server (limited) | Select it, connects automatically | localpilot.evelocore.com/u/CODE/mcp |
 
-Forward only the MCP port (8790), never the panel port.
+The desktop app uses panel port 8789 and MCP port 8797. The panel port is fixed and is never exposed through a tunnel. When running `npm start`, the defaults remain panel port 8788 and MCP port 8790. Forward only the MCP port.
 
 ## LocalPilot Server
 

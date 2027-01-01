@@ -14,10 +14,10 @@ const OPTIONS = {
   devtunnels: {
     label: 'Dev tunnels',
     note: 'The URL stays the same if you reuse the tunnel.',
-    placeholder: 'https://xxxx-8790.asse.devtunnels.ms',
+    placeholder: 'https://xxxx-8797.asse.devtunnels.ms',
     steps: [
       'In VS Code, open the Ports panel.',
-      'Forward port 8790 (never the panel port).',
+      'Forward port 8797.',
       'Set its visibility to Public so AI clients can reach it.',
       'Copy the forwarded address and paste it below.',
     ],
@@ -28,7 +28,7 @@ const OPTIONS = {
     placeholder: 'https://xxxx.ngrok-free.dev',
     steps: [
       'Install ngrok and add your authtoken.',
-      'Run: ngrok http 8790 (never the panel port).',
+      'Run: ngrok http 8797 (never the panel port).',
       'Copy the forwarding address and paste it below.',
     ],
   },
@@ -38,7 +38,7 @@ const OPTIONS = {
     placeholder: 'https://xxxx.trycloudflare.com',
     steps: [
       'Install cloudflared.',
-      'Run: cloudflared tunnel --url http://localhost:8790 (never the panel port).',
+      'Run: cloudflared tunnel --url http://localhost:8797 (never the panel port).',
       'Copy the trycloudflare.com address and paste it below.',
     ],
   },

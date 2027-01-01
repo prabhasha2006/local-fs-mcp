@@ -12,7 +12,8 @@ namespace LocalPilot.Desktop;
 
 public partial class MainWindow : Window
 {
-    private const int PanelPort = 8788;
+    private const int PanelPort = 8789;
+    private const int McpPort = 8797;
     private readonly HttpClient http = new() { Timeout = TimeSpan.FromSeconds(1) };
     private Process? node;
     private NotifyIcon? tray;
@@ -101,6 +102,8 @@ var start = new ProcessStartInfo(runtime)
         };
         start.ArgumentList.Add(entry);
         start.Environment["LOCALPILOT_DESKTOP"] = "1";
+        start.Environment["PANEL_PORT"] = PanelPort.ToString();
+        start.Environment["MCP_PORT"] = McpPort.ToString();
         node = new Process { StartInfo = start, EnableRaisingEvents = true };
         node.OutputDataReceived += (_, e) => { if (e.Data != null) Debug.WriteLine("[LocalPilot] " + e.Data); };
         node.ErrorDataReceived += (_, e) => { if (e.Data != null) Debug.WriteLine("[LocalPilot] " + e.Data); };
