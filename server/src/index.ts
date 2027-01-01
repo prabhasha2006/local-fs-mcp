@@ -160,4 +160,4 @@ sockets.on('connection', (socket) => {
 });
 
 const port = Number(process.env.PORT ?? 3973);
-server.listen(port, '127.0.0.1', () => console.log(`LocalPilot Server: http://localhost:${port}`));
+server.listen(port, '0.0.0.0', () => console.log(`LocalPilot Server: http://localhost:${port}`));
