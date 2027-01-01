@@ -25,7 +25,7 @@ function list(dir: string) {
     else if (!rest.length) entries.delete(name);
   }
   return [...entries].filter(([name]) => {
-    try { resolveSafe(path.join(dir, name)); return true; } catch { return false; }
+    try { resolveSafe(path.join(dir, name), false, true); return true; } catch { return false; }
   });
 }
 

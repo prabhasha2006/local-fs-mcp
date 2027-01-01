@@ -5,9 +5,22 @@ import { DATA_DIR } from '../config.js';
 
 const file = path.join(DATA_DIR, 'state.json');
 
-export const state: { roots: Root[]; changes: Change[]; commands?: Command[]; auth?: AuthMode } = existsSync(file)
-  ? JSON.parse(readFileSync(file, 'utf8'))
-  : { roots: [], changes: [] };
+const historyFile = path.join(DATA_DIR, 'history.json');
+const commandsFile = path.join(DATA_DIR, 'commands.json');
+
+type History = { changes: Change[]; commands?: Command[] };
+type State = History & { roots: Root[]; auth?: AuthMode };
+
+const readJson = <T>(source: string, fallback: T): T =>
+  existsSync(source) ? JSON.parse(readFileSync(source, 'utf8')) : fallback;
+
+// Older versions kept everything in state.json; it is the fallback until the new files exist.
+const stored = readJson<Partial<State>>(file, {});
+const history = readJson<History>(historyFile, { changes: stored.changes ?? [], commands: stored.commands });
+const allowedByRoot = readJson<Record<string, Root['allowed']> | null>(commandsFile, null);
+
+export const state: State = { roots: [], ...stored, ...history };
+if (allowedByRoot) for (const root of state.roots) root.allowed = allowedByRoot[root.path];
 
 const MAX_CHANGES = 100;
 const MAX_COMMANDS = 50;
@@ -47,8 +60,16 @@ function prune() {
   state.commands = state.commands?.filter((c) => !drop.has(c));
 }
 
+function write(target: string, data: unknown, indent?: number) {
+  writeFileSync(target + '.tmp', JSON.stringify(data, null, indent), { mode: 0o600 });
+  renameSync(target + '.tmp', target);
+}
+
 export function save() {
   prune();
-  writeFileSync(file + '.tmp', JSON.stringify(state), { mode: 0o600 });
-  renameSync(file + '.tmp', file);
+  const { roots, changes, commands, ...rest } = state;
+  // state.json goes last, so old data is only removed once the new files are written.
+  write(historyFile, { changes, commands });
+  write(commandsFile, Object.fromEntries(roots.filter((r) => r.allowed?.length).map((r) => [r.path, r.allowed])), 2);
+  write(file, { ...rest, roots: roots.map(({ allowed, ...root }) => root) });
 }
