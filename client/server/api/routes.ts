@@ -4,6 +4,7 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { regenerateToken, TOKEN } from '../config.js';
 import { allowCommand, reviewCommand, stop } from '../core/commands.js';
+import { decide, regenerateLink, relayStatus, setRelay } from '../core/relay.js';
 import { redoLastUndone, review, undoLastAccepted } from '../core/staging.js';
 import { save, state } from '../core/store.js';
 
@@ -17,6 +18,22 @@ api.get('/token', (_req, res) => void res.set('Cache-Control', 'no-store').json(
 api.post('/token', (_req, res) => {
   regenerateToken();
   res.json(state);
+});
+
+api.get('/relay', (_req, res) => void res.json(relayStatus()));
+
+api.put('/relay', (req, res) => {
+  setRelay(z.object({ enabled: z.boolean() }).parse(req.body).enabled);
+  res.json(relayStatus());
+});
+
+api.post('/relay/link', (_req, res, next) => {
+  regenerateLink().then(() => res.json(relayStatus()), next);
+});
+
+api.post('/relay/approvals/:id', (req, res) => {
+  decide(String(req.params.id), z.object({ allow: z.boolean() }).parse(req.body).allow);
+  res.json(relayStatus());
 });
 
 api.get('/browse', (req, res) => {
@@ -62,6 +79,19 @@ api.put('/roots', (req, res) => {
 
 api.delete('/roots', (req, res) => {
   state.roots = state.roots.filter((r) => r.path !== req.body.path);
+  save();
+  res.json(state);
+});
+
+api.put('/tunnel', (req, res) => {
+  const { url } = z.object({ url: z.string().trim().max(500) }).parse(req.body);
+  if (url) {
+    const parsed = URL.canParse(url) ? new URL(url) : null;
+    if (parsed?.protocol !== 'https:') throw new Error('Paste a full https:// URL');
+    state.tunnelUrl = parsed.origin;
+  } else {
+    delete state.tunnelUrl;
+  }
   save();
   res.json(state);
 });

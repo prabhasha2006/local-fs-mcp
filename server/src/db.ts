@@ -1,0 +1,86 @@
+import { createHash, createPublicKey, randomInt } from 'node:crypto';
+import eveloDB from 'evelodb';
+
+export type Account = { accountId: string; code: string; publicKey: string; deviceHash: string };
+
+const db = new eveloDB({
+  directory: process.env.DATA_DIR ?? './data',
+  schema: {
+    accounts: {
+      fields: {
+        code: { type: String, required: true, min: 12, max: 12 },
+        publicKey: { type: String, required: true },
+        deviceHash: { type: String, required: true },
+      },
+      indexes: ['code', 'deviceHash'],
+      uniqueKeys: ['code', 'deviceHash'],
+      objectIdKey: 'accountId',
+    },
+    clients: {
+      fields: {
+        clientId: { type: String, required: true },
+        name: { type: String, required: true },
+        redirects: { type: String, required: true }, // JSON array
+      },
+      indexes: ['clientId'],
+      uniqueKeys: ['clientId'],
+      objectIdKey: 'rowId',
+    },
+    grants: {
+      fields: {
+        hash: { type: String, required: true },
+        type: { type: String, required: true },
+        clientId: { type: String, required: true },
+        accountId: { type: String, required: true },
+        code: { type: String, required: true },
+        expires: { type: Number, required: true },
+      },
+      indexes: ['hash', 'accountId'],
+      uniqueKeys: ['hash'],
+      objectIdKey: 'rowId',
+    },
+  },
+});
+
+export type Client = { clientId: string; name: string; redirects: string };
+/** `code` is the account link at sign-in: changing the link kills every token made for the old one. */
+export type Grant = {
+  hash: string; type: 'access' | 'refresh'; clientId: string; accountId: string; code: string; expires: number;
+};
+
+export const findClient = (clientId: string): Client | null => db.findOne('clients', { clientId });
+
+export function addClient(client: Client) {
+  const result = db.create('clients', client);
+  if (result.err) throw new Error(String(result.err));
+}
+
+export const findGrant = (hash: string): Grant | null => db.findOne('grants', { hash });
+export const removeGrant = (hash: string) => void db.delete('grants', { hash });
+
+export function addGrant(grant: Grant) {
+  const old = db.find<Grant>('grants', { accountId: grant.accountId });
+  if (Array.isArray(old)) {
+    for (const g of old) if (g.expires < Date.now() || g.code !== grant.code) removeGrant(g.hash);
+  }
+  const result = db.create('grants', grant);
+  if (result.err) throw new Error(String(result.err));
+}
+
+const CHARS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+const newCode = () => Array.from({ length: 12 }, () => CHARS[randomInt(CHARS.length)]).join('');
+
+export const findByCode = (code: string): Account | null => db.findOne('accounts', { code });
+
+/** One account per device. Registering again replaces the key and the code, so old links die. */
+export function register(publicKey: string, deviceHash: string): { code: string; isNew: boolean } {
+  if (createPublicKey(publicKey).asymmetricKeyType !== 'ed25519') throw new Error('Use an ed25519 key');
+  const device = createHash('sha256').update(deviceHash).digest('hex');
+  const code = newCode();
+  const isNew = !db.findOne('accounts', { deviceHash: device });
+  const result = isNew
+    ? db.create('accounts', { code, publicKey, deviceHash: device })
+    : db.edit('accounts', { deviceHash: device }, { code, publicKey });
+  if (result.err) throw new Error(String(result.err));
+  return { code, isNew };
+}

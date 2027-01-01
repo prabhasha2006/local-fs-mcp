@@ -9,7 +9,7 @@ const historyFile = path.join(DATA_DIR, 'history.json');
 const commandsFile = path.join(DATA_DIR, 'commands.json');
 
 type History = { changes: Change[]; commands?: Command[] };
-type State = History & { roots: Root[]; auth?: AuthMode };
+type State = History & { roots: Root[]; auth?: AuthMode; tunnelUrl?: string };
 
 const readJson = <T>(source: string, fallback: T): T =>
   existsSync(source) ? JSON.parse(readFileSync(source, 'utf8')) : fallback;

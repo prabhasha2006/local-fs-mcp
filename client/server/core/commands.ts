@@ -72,7 +72,9 @@ export function request(cwd: string, command: string, shell: 'cmd' | 'powershell
   state.commands!.push(item);
   save();
   const root = rootOf(full);
-  if (root?.autoRun && (!root.onlyAllowed || root.allowed?.some(sameAs(item)))) reviewCommand(item.id, true);
+  // Auto Run is the hard gate for every command, including relayed requests.
+  if (root?.autoRun !== true) return item;
+  if (!root.onlyAllowed || root.allowed?.some(sameAs(item))) reviewCommand(item.id, true);
   return item;
 }
 

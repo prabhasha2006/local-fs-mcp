@@ -1,0 +1,143 @@
+import { useState } from 'react';
+import type { AuthMode, RelayStatus } from '../../../shared/types';
+import type { Run } from '../App';
+import { api } from '../lib/api';
+import { RelayOption } from './Relay';
+
+type Props = {
+  url?: string; mode: AuthMode; run: Run; onError: (e: Error) => void; relay?: RelayStatus; runRelay: Run;
+};
+
+const OPTIONS = {
+  devtunnels: {
+    label: 'Dev tunnels',
+    note: 'The URL stays the same if you reuse the tunnel.',
+    placeholder: 'https://xxxx-8790.asse.devtunnels.ms',
+    steps: [
+      'In VS Code, open the Ports panel.',
+      'Forward port 8790 (never the panel port).',
+      'Set its visibility to Public so AI clients can reach it.',
+      'Copy the forwarded address and paste it below.',
+    ],
+  },
+  ngrok: {
+    label: 'ngrok',
+    note: 'The URL stays the same with the free dev domain.',
+    placeholder: 'https://xxxx.ngrok-free.dev',
+    steps: [
+      'Install ngrok and add your authtoken.',
+      'Run: ngrok http 8790 (never the panel port).',
+      'Copy the forwarding address and paste it below.',
+    ],
+  },
+  cloudflare: {
+    label: 'Cloudflare',
+    note: 'Quick Tunnel URLs are temporary. Use them for testing only.',
+    placeholder: 'https://xxxx.trycloudflare.com',
+    steps: [
+      'Install cloudflared.',
+      'Run: cloudflared tunnel --url http://localhost:8790 (never the panel port).',
+      'Copy the trycloudflare.com address and paste it below.',
+    ],
+  },
+};
+
+type Option = keyof typeof OPTIONS;
+
+const optionFor = (url?: string): Option =>
+  url?.includes('ngrok') ? 'ngrok' : url?.includes('trycloudflare') ? 'cloudflare' : 'devtunnels';
+
+export function TunnelControl({ url, mode, run, onError, relay, runRelay }: Props) {
+  const [open, setOpen] = useState(false);
+  const [draft, setDraft] = useState('');
+  const [copied, setCopied] = useState(false);
+  const [option, setOption] = useState<Option | 'localpilot'>('devtunnels');
+  const selected = OPTIONS[option === 'localpilot' ? 'devtunnels' : option];
+  const relayUrl = relay?.enabled ? relay.url : undefined;
+
+  const show = () => {
+    setDraft(url ?? '');
+    setOption(relay?.enabled ? 'localpilot' : optionFor(url));
+    setOpen(true);
+  };
+
+  const copy = async () => {
+    try {
+      let link = relayUrl ?? `${url}/mcp`;
+      if (!relayUrl && mode === 'url') link += `/${(await api<{ token: string }>('/token')).token}`;
+      await navigator.clipboard.writeText(link);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch (e) {
+      onError(e as Error);
+    }
+  };
+
+  return (
+    <>
+      <button type="button" className="secondary" onClick={show}>Tunnel</button>
+      {(url || relayUrl) && <button type="button" className="secondary" onClick={copy}>{copied ? 'Copied' : 'Copy URL'}</button>}
+      {open && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4" onClick={() => setOpen(false)}>
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Tunnel"
+            className="w-full max-w-md space-y-4 rounded-xl border border-white/10 bg-[#111] p-5 text-sm text-[#bbb]"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <h2 className="text-base font-semibold text-white">Connection</h2>
+            <div className="flex flex-nowrap gap-2">
+              {(Object.keys(OPTIONS) as Option[]).map((key) => (
+                <button
+                  key={key}
+                  type="button"
+                  className={key === option ? '!bg-white !text-black !border-white hover:!bg-white' : 'secondary'}
+                  aria-pressed={key === option}
+                  onClick={() => setOption(key)}
+                >
+                  {OPTIONS[key].label}
+                </button>
+              ))}
+              <button
+                type="button"
+                className={option === 'localpilot' ? '!bg-white !text-black !border-white hover:!bg-white' : 'secondary'}
+                aria-pressed={option === 'localpilot'}
+                disabled={!relay}
+                onClick={() => setOption('localpilot')}
+              >
+                LocalPilot Server
+              </button>
+            </div>
+            {option === 'localpilot' && relay ? (
+              <>
+                <RelayOption relay={relay} run={runRelay} />
+                <div className="flex justify-end">
+                  <button type="button" className="secondary" onClick={() => setOpen(false)}>Close</button>
+                </div>
+              </>
+            ) : (
+              <>
+                <ol className="list-decimal space-y-1 pl-5">
+                  {selected.steps.map((step) => <li key={step}>{step}</li>)}
+                </ol>
+                <p className="text-[#777]">{selected.note}</p>
+                <input
+                  className="w-full rounded-lg border border-white/10 bg-transparent px-3 py-2 text-white"
+                  placeholder={selected.placeholder}
+                  aria-label="Tunnel URL"
+                  value={draft}
+                  onChange={(e) => setDraft(e.target.value)}
+                />
+                <div className="flex justify-end gap-2">
+                  <button type="button" className="secondary" onClick={() => setOpen(false)}>Close</button>
+                  <button type="button" onClick={() => { run('/tunnel', 'PUT', { url: draft }); setOpen(false); }}>Save</button>
+                </div>
+              </>
+            )}
+          </div>
+        </div>
+      )}
+    </>
+  );
+}

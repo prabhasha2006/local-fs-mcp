@@ -1,5 +1,12 @@
 export type Mode = 'read' | 'propose';
 export type AuthMode = 'bearer' | 'url' | 'oauth' | 'none';
+export interface RelayStatus {
+  enabled: boolean;
+  online: boolean;
+  error: string;
+  url?: string;
+  approvals: { id: string; client: string; returnTo: string; userCode: string }[];
+}
 export interface AllowedCommand { cwd: string; command: string; shell?: 'cmd' | 'powershell'; script?: string }
 export interface Root {
   path: string; mode: Mode; read?: boolean; autoAccept?: boolean; commands?: boolean; autoRun?: boolean;

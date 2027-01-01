@@ -1,13 +1,15 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { VolumeHighIcon, VolumeMute02Icon } from '@hugeicons/core-free-icons';
 import { HugeiconsIcon } from '@hugeicons/react';
-import type { AuthMode, Change, Command, Root } from '../../shared/types';
+import type { AuthMode, Change, Command, RelayStatus, Root } from '../../shared/types';
 import { AuthControl } from './components/AuthControl';
+import { RelayApproval } from './components/Relay';
+import { TunnelControl } from './components/TunnelControl';
 import { api } from './lib/api';
 import { Changes } from './pages/Changes';
 import { Folders } from './pages/Folders';
 
-export type State = { roots: Root[]; changes: Change[]; commands?: Command[]; auth?: AuthMode };
+export type State = { roots: Root[]; changes: Change[]; commands?: Command[]; auth?: AuthMode; tunnelUrl?: string };
 export type Run = (url: string, method: string, body: unknown) => void;
 
 export function App() {
@@ -86,8 +88,25 @@ export function App() {
 
   const waiting = state.changes.filter((c) => c.status === 'pending').length;
 
+  const [relay, setRelay] = useState<RelayStatus>();
+  useEffect(() => {
+    const load = () => api<RelayStatus>('/relay').then(setRelay).catch(() => {});
+    load();
+    const timer = setInterval(load, 2000);
+    return () => clearInterval(timer);
+  }, []);
+  const runRelay: Run = (url, method, body) => {
+    setError('');
+    api<RelayStatus>(url, method, body).then(setRelay).catch(fail);
+  };
+  const approvalId = relay?.approvals[0]?.id;
+  useEffect(() => {
+    if (approvalId) playSound('waiting.mp3');
+  }, [approvalId]);
+
   return (
     <div className="flex h-dvh flex-col overflow-hidden px-6">
+      {relay && <RelayApproval relay={relay} run={runRelay} />}
       <header className="shrink-0 border-b border-white/[0.08] bg-[#0b0b0b] py-3">
         <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-3">
@@ -108,6 +127,7 @@ export function App() {
             >
               <HugeiconsIcon icon={muted ? VolumeMute02Icon : VolumeHighIcon} size={18} />
             </button>
+            <TunnelControl url={state.tunnelUrl} mode={state.auth ?? 'oauth'} run={run} onError={fail} relay={relay} runRelay={runRelay} />
             <AuthControl mode={state.auth ?? 'oauth'} run={run} onError={fail} />
           </div>
         </div>

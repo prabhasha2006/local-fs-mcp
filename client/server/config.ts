@@ -2,6 +2,9 @@ import { randomBytes } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 
+// Variables already set in the shell win over the file.
+if (existsSync('.env')) process.loadEnvFile('.env');
+
 mkdirSync('.data', { recursive: true });
 export const DATA_DIR = realpathSync('.data');
 
