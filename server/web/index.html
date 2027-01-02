@@ -48,7 +48,7 @@ html{scroll-behavior:smooth}@media(prefers-reduced-motion:reduce){html{scroll-be
       <a class="hidden sm:block hover:text-white" href="#setup">Setup</a>
       <a class="hidden sm:block hover:text-white" href="#control">Permissions</a>
       <a class="hidden sm:block hover:text-white" href="#faq">FAQ</a>
-      <a class="btn bg-white text-ink !py-2" data-download href="https://cdn.evelocore.com/files/Evelocore/projects/localpilot/LocalPilotSetup.exe">Download</a>
+      <a class="btn bg-white text-ink !py-2" data-download href="#">Download</a>
     </div>
   </nav>
 </header>
@@ -59,7 +59,7 @@ html{scroll-behavior:smooth}@media(prefers-reduced-motion:reduce){html{scroll-be
     <h1 class="hero font-display font-bold text-5xl sm:text-7xl leading-[.98] tracking-tight">Bring your AI websites to your local files.</h1>
     <p class="hero mt-6 max-w-lg text-lg text-mute">LocalPilot is a lightweight Windows companion that connects AI websites like ChatGPT and Claude to your local workspace. Share only the folders you choose, then let your AI read files, prepare changes and request commands — while you stay in control.</p>
     <div class="hero mt-8 flex flex-wrap gap-3">
-      <a class="btn bg-peri text-ink" data-download href="https://cdn.evelocore.com/files/Evelocore/projects/localpilot/LocalPilotSetup.exe"><i class="fi fi-rr-download mr-2" aria-hidden="true"></i>Download LocalPilot</a>
+      <a class="btn bg-peri text-ink" data-download href="#"><i class="fi fi-rr-download mr-2" aria-hidden="true"></i>Download LocalPilot</a>
       <a class="btn border border-line" href="#setup">See how to connect</a>
     </div>
   </div>
@@ -124,7 +124,7 @@ html{scroll-behavior:smooth}@media(prefers-reduced-motion:reduce){html{scroll-be
 <section class="wrap py-16">
   <div class="cta rounded-[2rem] bg-peri px-8 py-14 text-center text-ink">
     <h2>Connect your AI. Keep control of your computer.</h2>
-    <a class="btn mt-8 bg-ink text-white" data-download href="https://cdn.evelocore.com/files/Evelocore/projects/localpilot/LocalPilotSetup.exe"><i class="fi fi-rr-download mr-2" aria-hidden="true"></i>Download LocalPilot</a>
+    <a class="btn mt-8 bg-ink text-white" data-download href="#"><i class="fi fi-rr-download mr-2" aria-hidden="true"></i>Download LocalPilot</a>
   </div>
 </section>
 </main>
@@ -141,7 +141,7 @@ html{scroll-behavior:smooth}@media(prefers-reduced-motion:reduce){html{scroll-be
 <script src="https://cdn.jsdelivr.net/npm/motion@11.18.2/dist/motion.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/lottie-web/5.12.2/lottie.min.js"></script>
 <script>
-const DOWNLOAD_URL = '#'; // Set this to the published Windows installer URL.
+const DOWNLOAD_URL = 'https://cdn.evelocore.com/files/Evelocore/projects/localpilot/LocalPilotSetup.exe'
 const $ = s => document.querySelector(s), $$ = s => document.querySelectorAll(s);
 $$('[data-download]').forEach(a => a.href = DOWNLOAD_URL);
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
